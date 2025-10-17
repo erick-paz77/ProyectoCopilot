@@ -1,0 +1,216 @@
+﻿@page "/employees/{id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando detalles del empleado...</p>
+        </div>
+    }
+    else if (employee == null)
+    {
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle"></i>
+            <strong>Error:</strong> No se encontró el empleado solicitado.
+        </div>
+        <button class="btn btn-secondary" @onclick="NavigateBack">
+            <i class="fas fa-arrow-left"></i> Volver a la Lista
+        </button>
+    }
+    else
+    {
+        <div class="row mb-4">
+            <div class="col">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="/employees" class="text-decoration-none">
+                                <i class="fas fa-users"></i> Empleados
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active">@employee.FullName</li>
+                    </ol>
+                </nav>
+                <h1 class="display-5 text-primary">
+                    <i class="fas fa-user-circle"></i> Detalles del Empleado
+                </h1>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-info-circle"></i> Información Personal
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-user"></i> Nombre Completo
+                                </label>
+                                <p class="form-control-static h5 text-primary">@employee.FullName</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-id-card"></i> ID Nacional
+                                </label>
+                                <p class="form-control-static">@employee.NationalIdNumber</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-briefcase"></i> Puesto de Trabajo
+                                </label>
+                                <p class="form-control-static">@employee.JobTitle</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-venus-mars"></i> Género
+                                </label>
+                                <p class="form-control-static">
+                                    @(employee.Gender == "M" ? "Masculino" : employee.Gender == "F" ? "Femenino" : "No especificado")
+                                </p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-birthday-cake"></i> Fecha de Nacimiento
+                                </label>
+                                <p class="form-control-static">@employee.BirthDate.ToString("dd/MM/yyyy")</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-calendar-alt"></i> Fecha de Contratación
+                                </label>
+                                <p class="form-control-static">@employee.HireDate.ToString("dd/MM/yyyy")</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-calendar-check"></i> Años en la Empresa
+                                </label>
+                                <p class="form-control-static">@CalculateYearsInCompany() años</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-toggle-on"></i> Estado
+                                </label>
+                                <p class="form-control-static">
+                                    <span class="badge @(employee.CurrentFlag ? "bg-success" : "bg-secondary") fs-6">
+                                        @(employee.CurrentFlag ? "Activo" : "Inactivo")
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-cogs"></i> Acciones
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-warning" @onclick="NavigateToEdit">
+                                <i class="fas fa-edit"></i> Editar Empleado
+                            </button>
+                            <button class="btn btn-danger" @onclick="ConfirmDelete">
+                                <i class="fas fa-trash"></i> Eliminar Empleado
+                            </button>
+                            <hr />
+                            <button class="btn btn-secondary" @onclick="NavigateBack">
+                                <i class="fas fa-arrow-left"></i> Volver a la Lista
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow mt-3">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-chart-line"></i> Estadísticas Rápidas
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1">
+                            <i class="fas fa-hashtag text-muted"></i>
+                            <strong>ID Entidad:</strong> @employee.BusinessEntityId
+                        </p>
+                        <p class="mb-0">
+                            <i class="fas fa-clock text-muted"></i>
+                            <strong>Experiencia:</strong> @CalculateYearsInCompany() años
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private EmployeeDto? employee;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployee();
+    }
+
+    private async Task LoadEmployee()
+    {
+        isLoading = true;
+        employee = await ApiService.GetEmployeeAsync(Id);
+        isLoading = false;
+    }
+
+    private int CalculateYearsInCompany()
+    {
+        if (employee == null) return 0;
+        return DateTime.Now.Year - employee.HireDate.Year;
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/employees");
+    }
+
+    private void NavigateToEdit()
+    {
+        Navigation.NavigateTo($"/employees/edit/{Id}");
+    }
+
+    private async Task ConfirmDelete()
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
+            $"¿Está seguro de que desea eliminar al empleado {employee?.FullName}? Esta acción no se puede deshacer.");
+        
+        if (confirmed)
+        {
+            var success = await ApiService.DeleteEmployeeAsync(Id);
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Empleado eliminado exitosamente.");
+                Navigation.NavigateTo("/employees");
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Error al eliminar el empleado. Intente más tarde.");
+            }
+        }
+    }
+}

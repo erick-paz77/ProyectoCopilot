@@ -1,0 +1,164 @@
+﻿@page "/employees"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-4 text-primary">
+                <i class="fas fa-users"></i> Portal de Recursos Humanos
+            </h1>
+            <p class="lead text-muted">Gestión de empleados de AdventureWorks</p>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Buscar empleados..." @bind="searchTerm" @onkeyup="FilterEmployees" />
+            </div>
+        </div>
+        <div class="col-md-6 text-end">
+            <button class="btn btn-success" @onclick="NavigateToCreate">
+                <i class="fas fa-plus"></i> Nuevo Empleado
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando empleados...</p>
+        </div>
+    }
+    else if (filteredEmployees.Any())
+    {
+        <div class="row">
+            @foreach (var employee in filteredEmployees)
+            {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm employee-card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-user"></i> @employee.FullName
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">
+                                <strong><i class="fas fa-building"></i> Departamento:</strong><br />
+                                <span class="text-muted">@(employee.DepartmentName ?? "Sin asignar")</span>
+                            </p>
+                            <p class="card-text">
+                                <strong><i class="fas fa-briefcase"></i> Puesto:</strong><br />
+                                <span class="text-muted">@employee.JobTitle</span>
+                            </p>
+                            <p class="card-text">
+                                <strong><i class="fas fa-calendar-alt"></i> Fecha de Contratación:</strong><br />
+                                <span class="text-muted">@employee.HireDate.ToString("dd/MM/yyyy")</span>
+                            </p>
+                            <p class="card-text">
+                                <strong><i class="fas fa-id-card"></i> ID Nacional:</strong><br />
+                                <span class="text-muted">@employee.NationalIdNumber</span>
+                            </p>
+                            <div class="mt-3">
+                                <span class="badge @(employee.CurrentFlag ? "bg-success" : "bg-secondary")">
+                                    @(employee.CurrentFlag ? "Activo" : "Inactivo")
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary btn-sm" @onclick="() => NavigateToDetails(employee.BusinessEntityId)">
+                                    <i class="fas fa-eye"></i> Ver Detalles
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle fa-2x mb-3"></i>
+            <h4>No se encontraron empleados</h4>
+            <p>No hay empleados que coincidan con los criterios de búsqueda.</p>
+        </div>
+    }
+</div>
+
+<style>
+    .employee-card {
+        transition: transform 0.3s ease-in-out;
+    }
+
+    .employee-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .card-header {
+        border-radius: 0.375rem 0.375rem 0 0;
+    }
+
+    .btn {
+        border-radius: 0.375rem;
+    }
+
+    .badge {
+        font-size: 0.8em;
+    }
+</style>
+
+@code {
+    private List<EmployeeDto> employees = new();
+    private List<EmployeeDto> filteredEmployees = new();
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployees();
+    }
+
+    private async Task LoadEmployees()
+    {
+        isLoading = true;
+        employees = await ApiService.GetEmployeesAsync();
+        filteredEmployees = employees;
+        isLoading = false;
+    }
+
+    private void FilterEmployees()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredEmployees = employees;
+        }
+        else
+        {
+            filteredEmployees = employees.Where(e =>
+                e.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                e.JobTitle.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                e.NationalIdNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+    }
+
+    private void NavigateToDetails(int id)
+    {
+        Navigation.NavigateTo($"/employees/{id}");
+    }
+
+    private void NavigateToCreate()
+    {
+        Navigation.NavigateTo("/employees/create");
+    }
+}

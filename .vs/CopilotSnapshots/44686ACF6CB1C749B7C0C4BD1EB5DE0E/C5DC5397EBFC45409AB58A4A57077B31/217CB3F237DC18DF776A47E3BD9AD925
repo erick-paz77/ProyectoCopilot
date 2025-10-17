@@ -1,0 +1,199 @@
+﻿@if (IsLoading)
+{
+    <div class="loading-container @(Overlay ? "loading-overlay" : "")">
+        <div class="loading-content">
+            <div class="loading-spinner">
+                <div class="spinner-border @GetSpinnerSize() @GetSpinnerColor()" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+                @if (ShowPulse)
+                {
+                    <div class="loading-pulse"></div>
+                }
+            </div>
+            
+            @if (!string.IsNullOrEmpty(Message))
+            {
+                <div class="loading-message mt-3">
+                    <p class="mb-1 fw-medium">@Message</p>
+                    @if (!string.IsNullOrEmpty(SubMessage))
+                    {
+                        <small class="text-muted">@SubMessage</small>
+                    }
+                </div>
+            }
+
+            @if (ShowProgress && ProgressValue.HasValue)
+            {
+                <div class="loading-progress mt-3">
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated @GetProgressColor()" 
+                             role="progressbar" 
+                             style="width: @(ProgressValue)%"
+                             aria-valuenow="@ProgressValue" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                    <small class="text-muted mt-1">@ProgressValue%</small>
+                </div>
+            }
+
+            @if (ShowDots)
+            {
+                <div class="loading-dots mt-2">
+                    <span class="dot-1"></span>
+                    <span class="dot-2"></span>
+                    <span class="dot-3"></span>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<style>
+    .loading-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+        padding: 2rem;
+    }
+
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(2px);
+        z-index: 1040;
+        min-height: 100vh;
+    }
+
+    .loading-content {
+        text-align: center;
+        max-width: 300px;
+    }
+
+    .loading-spinner {
+        position: relative;
+        display: inline-block;
+    }
+
+    .loading-pulse {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+        border: 2px solid rgba(13, 110, 253, 0.2);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    .loading-message {
+        color: #6c757d;
+        font-size: 0.95rem;
+    }
+
+    .loading-progress {
+        width: 200px;
+        margin: 0 auto;
+    }
+
+    .loading-dots {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .dot-1, .dot-2, .dot-3 {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #007bff;
+    }
+
+    .dot-1 {
+        animation: bounce 1.4s ease-in-out infinite both;
+        animation-delay: -0.32s;
+    }
+
+    .dot-2 {
+        animation: bounce 1.4s ease-in-out infinite both;
+        animation-delay: -0.16s;
+    }
+
+    .dot-3 {
+        animation: bounce 1.4s ease-in-out infinite both;
+    }
+</style>
+
+@code {
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public string Message { get; set; } = "Cargando...";
+    [Parameter] public string? SubMessage { get; set; }
+    [Parameter] public LoadingSize Size { get; set; } = LoadingSize.Medium;
+    [Parameter] public LoadingColor Color { get; set; } = LoadingColor.Primary;
+    [Parameter] public bool Overlay { get; set; } = false;
+    [Parameter] public bool ShowPulse { get; set; } = true;
+    [Parameter] public bool ShowDots { get; set; } = false;
+    [Parameter] public bool ShowProgress { get; set; } = false;
+    [Parameter] public int? ProgressValue { get; set; }
+
+    private string GetSpinnerSize()
+    {
+        return Size switch
+        {
+            LoadingSize.Small => "spinner-border-sm",
+            LoadingSize.Large => "",
+            _ => ""
+        };
+    }
+
+    private string GetSpinnerColor()
+    {
+        return Color switch
+        {
+            LoadingColor.Primary => "text-primary",
+            LoadingColor.Success => "text-success",
+            LoadingColor.Warning => "text-warning",
+            LoadingColor.Danger => "text-danger",
+            LoadingColor.Info => "text-info",
+            _ => "text-primary"
+        };
+    }
+
+    private string GetProgressColor()
+    {
+        return Color switch
+        {
+            LoadingColor.Primary => "bg-primary",
+            LoadingColor.Success => "bg-success",
+            LoadingColor.Warning => "bg-warning",
+            LoadingColor.Danger => "bg-danger",
+            LoadingColor.Info => "bg-info",
+            _ => "bg-primary"
+        };
+    }
+
+    public enum LoadingSize
+    {
+        Small,
+        Medium,
+        Large
+    }
+
+    public enum LoadingColor
+    {
+        Primary,
+        Success,
+        Warning,
+        Danger,
+        Info
+    }
+}

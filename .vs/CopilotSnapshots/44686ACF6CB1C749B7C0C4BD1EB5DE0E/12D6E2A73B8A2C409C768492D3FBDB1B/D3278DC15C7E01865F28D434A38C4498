@@ -1,0 +1,370 @@
+﻿using AdventureWorks.Enterprise.Api.Data;
+using AdventureWorks.Enterprise.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AdventureWorks.Enterprise.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class EmployeesController : ControllerBase
+    {
+        private readonly AdventureWorksDbContext _context;
+        private readonly ILogger<EmployeesController> _logger;
+
+        public EmployeesController(AdventureWorksDbContext context, ILogger<EmployeesController> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<EmployeeDto>>> GetEmployees()
+        {
+            try
+            {
+                var employees = await (from e in _context.Employees
+                                       join p in _context.Persons on e.BusinessEntityId equals p.BusinessEntityId
+                                       where e.CurrentFlag == true // Solo empleados activos
+                                       select new EmployeeDto
+                                       {
+                                           BusinessEntityId = e.BusinessEntityId,
+                                           NationalIdNumber = e.NationalIdNumber,
+                                           JobTitle = e.JobTitle,
+                                           BirthDate = e.BirthDate,
+                                           Gender = e.Gender,
+                                           HireDate = e.HireDate,
+                                       CurrentFlag = e.CurrentFlag,
+                                           FullName = string.Join(" ", p.FirstName, p.MiddleName ?? "", p.LastName).Trim()
+                                       }).ToListAsync();
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleados");
+                return StatusCode(500, "Ocurrió un error al obtener los empleados. Intente más tarde.");
+            }
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<EmployeeDto>> GetEmployee(int id)
+        {
+            try
+            {
+                var employee = await (from e in _context.Employees
+                                      join p in _context.Persons on e.BusinessEntityId equals p.BusinessEntityId
+                                      where e.BusinessEntityId == id
+                                      select new EmployeeDto
+                                      {
+                                          BusinessEntityId = e.BusinessEntityId,
+                                          NationalIdNumber = e.NationalIdNumber,
+                                          JobTitle = e.JobTitle,
+                                          BirthDate = e.BirthDate,
+                                          Gender = e.Gender,
+                                          HireDate = e.HireDate,
+                                      CurrentFlag = e.CurrentFlag,
+                                          FullName = string.Join(" ", p.FirstName, p.MiddleName ?? "", p.LastName).Trim()
+                                      }).FirstOrDefaultAsync();
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+                return Ok(employee);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleado");
+                return StatusCode(500, "Ocurrió un error al obtener el empleado. Intente más tarde.");
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<EmployeeDto>> CreateEmployee(EmployeeDto dto)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _logger.LogInformation("Iniciando creación de empleado: {EmployeeName}", dto.FullName);
+
+                // Validar datos requeridos
+                if (string.IsNullOrEmpty(dto.FullName) || 
+                    string.IsNullOrEmpty(dto.NationalIdNumber) || 
+                    string.IsNullOrEmpty(dto.JobTitle))
+                {
+                    return BadRequest("Nombre completo, ID Nacional y Puesto son campos obligatorios.");
+                }
+
+                // Verificar si ya existe un empleado con ese ID Nacional
+                var existingEmployee = await _context.Employees
+                    .FirstOrDefaultAsync(e => e.NationalIdNumber == dto.NationalIdNumber);
+                if (existingEmployee != null)
+                {
+                    return Conflict("Ya existe un empleado con ese ID Nacional.");
+                }
+
+                // Dividir el nombre completo en partes
+                var nameParts = dto.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (nameParts.Length < 2)
+                {
+                    return BadRequest("Debe proporcionar al menos nombre y apellido.");
+                }
+
+                string firstName = nameParts[0];
+                string lastName = nameParts[nameParts.Length - 1];
+                string? middleName = nameParts.Length > 2 ? string.Join(" ", nameParts[1..^1]) : null;
+
+                _logger.LogInformation("Nombres procesados: {FirstName} {MiddleName} {LastName}", firstName, middleName, lastName);
+
+                // Verificar que existe al menos un departamento, si no crear uno por defecto
+                var defaultDepartment = await _context.Departments.FirstOrDefaultAsync();
+                if (defaultDepartment == null)
+                {
+                    _logger.LogInformation("Creando departamento por defecto");
+                    defaultDepartment = new Department
+                    {
+                        Name = "General",
+                        GroupName = "Executive General and Administration",
+                        ModifiedDate = DateTime.Now
+                    };
+                    _context.Departments.Add(defaultDepartment);
+                    await _context.SaveChangesAsync();
+                    
+                    _logger.LogInformation("Departamento por defecto creado: {DepartmentName} con ID {DepartmentId}", 
+                        defaultDepartment.Name, defaultDepartment.DepartmentId);
+                }
+
+                // Verificar que existe al menos un turno, si no crear uno por defecto
+                var defaultShift = await _context.Shifts.FirstOrDefaultAsync();
+                if (defaultShift == null)
+                {
+                    _logger.LogInformation("Creando turno por defecto");
+                    defaultShift = new Shift
+                    {
+                        ShiftId = 1,
+                        Name = "Day",
+                        StartTime = new TimeSpan(7, 0, 0), // 7:00 AM
+                        EndTime = new TimeSpan(15, 0, 0),   // 3:00 PM
+                        ModifiedDate = DateTime.Now
+                    };
+                    _context.Shifts.Add(defaultShift);
+                    
+                    try
+                    {
+                        await _context.SaveChangesAsync();
+                        _logger.LogInformation("Turno por defecto creado: {ShiftName} con ID {ShiftId}", 
+                            defaultShift.Name, defaultShift.ShiftId);
+                    }
+                    catch (Exception shiftEx)
+                    {
+                        _logger.LogError(shiftEx, "Error al crear turno por defecto");
+                        throw;
+                    }
+                }
+
+                // Crear BusinessEntity (se auto-genera el ID)
+                _logger.LogInformation("Creando BusinessEntity");
+                var businessEntity = new BusinessEntity
+                {
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.BusinessEntities.Add(businessEntity);
+                
+                try
+                {
+                    await _context.SaveChangesAsync(); // Para obtener el BusinessEntityId generado
+                    _logger.LogInformation("BusinessEntity creado con ID: {BusinessEntityId}", businessEntity.BusinessEntityId);
+                }
+                catch (Exception beEx)
+                {
+                    _logger.LogError(beEx, "Error al crear BusinessEntity");
+                    throw;
+                }
+
+                // Crear Person
+                _logger.LogInformation("Creando Person con BusinessEntityId: {BusinessEntityId}", businessEntity.BusinessEntityId);
+                var person = new Person
+                {
+                    BusinessEntityId = businessEntity.BusinessEntityId,
+                    PersonType = "EM", // Employee
+                    NameStyle = false,
+                    FirstName = firstName,
+                    MiddleName = middleName,
+                    LastName = lastName,
+                    EmailPromotion = 0,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.Persons.Add(person);
+
+                // Crear Employee
+                _logger.LogInformation("Creando Employee");
+                var employee = new Employee
+                {
+                    BusinessEntityId = businessEntity.BusinessEntityId,
+                    NationalIdNumber = dto.NationalIdNumber,
+                    LoginId = $"adventure-works\\{dto.NationalIdNumber}",
+                    JobTitle = dto.JobTitle,
+                    BirthDate = dto.BirthDate,
+                    MaritalStatus = "S", // Single por defecto
+                    Gender = dto.Gender,
+                    HireDate = dto.HireDate,
+                    SalariedFlag = true,
+                    VacationHours = 0,
+                    SickLeaveHours = 0,
+                    CurrentFlag = dto.CurrentFlag,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.Employees.Add(employee);
+
+                // Crear EmployeeDepartmentHistory (OBLIGATORIO en AdventureWorks)
+                _logger.LogInformation("Creando EmployeeDepartmentHistory con DepartmentId: {DepartmentId}, ShiftId: {ShiftId}", 
+                    defaultDepartment.DepartmentId, defaultShift.ShiftId);
+                var employeeDepartmentHistory = new EmployeeDepartmentHistory
+                {
+                    BusinessEntityId = businessEntity.BusinessEntityId,
+                    DepartmentId = defaultDepartment.DepartmentId,
+                    ShiftId = defaultShift.ShiftId,
+                    StartDate = dto.HireDate,
+                    EndDate = null, // Actualmente trabajando en este departamento
+                    ModifiedDate = DateTime.Now
+                };
+                _context.EmployeeDepartmentHistories.Add(employeeDepartmentHistory);
+
+                try
+                {
+                    _logger.LogInformation("Guardando todas las entidades");
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    _logger.LogInformation("Transacción completada exitosamente");
+                }
+                catch (Exception saveEx)
+                {
+                    _logger.LogError(saveEx, "Error al guardar las entidades finales: {InnerException}", 
+                        saveEx.InnerException?.Message ?? saveEx.Message);
+                    throw;
+                }
+
+                // Retornar el DTO actualizado con el ID generado
+                dto.BusinessEntityId = businessEntity.BusinessEntityId;
+                
+                _logger.LogInformation("Empleado creado exitosamente: {EmployeeName} con ID {BusinessEntityId} en departamento {DepartmentId}", 
+                    dto.FullName, dto.BusinessEntityId, defaultDepartment.DepartmentId);
+                    
+                return CreatedAtAction(nameof(GetEmployee), new { id = dto.BusinessEntityId }, dto);
+            }
+            catch (DbUpdateException dbEx)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(dbEx, "Error de base de datos al crear empleado. Error interno: {InnerMessage}. Error completo: {FullMessage}", 
+                    dbEx.InnerException?.Message ?? "No inner exception", dbEx.Message);
+                
+                if (dbEx.InnerException?.Message.Contains("duplicate key") == true ||
+                    dbEx.InnerException?.Message.Contains("UNIQUE") == true)
+                {
+                    return Conflict("Ya existe un empleado con ese ID Nacional o información duplicada.");
+                }
+                else if (dbEx.InnerException?.Message.Contains("FOREIGN KEY") == true)
+                {
+                    return BadRequest($"Error de relación de datos: {dbEx.InnerException.Message}");
+                }
+                else if (dbEx.InnerException?.Message.Contains("PRIMARY KEY") == true)
+                {
+                    return Conflict($"Error de clave primaria: {dbEx.InnerException.Message}");
+                }
+                
+                return StatusCode(500, $"Error de base de datos: {dbEx.InnerException?.Message ?? dbEx.Message}");
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                _logger.LogError(ex, "Error inesperado al crear empleado: {Message}", ex.Message);
+                return StatusCode(500, $"Ocurrió un error al crear el empleado: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateEmployee(int id, EmployeeDto dto)
+        {
+            if (id != dto.BusinessEntityId)
+                return BadRequest("El ID no coincide.");
+            
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+
+                // Actualizar Employee
+                employee.NationalIdNumber = dto.NationalIdNumber;
+                employee.JobTitle = dto.JobTitle;
+                employee.BirthDate = dto.BirthDate;
+                employee.Gender = dto.Gender;
+                employee.HireDate = dto.HireDate;
+                employee.CurrentFlag = dto.CurrentFlag;
+                employee.ModifiedDate = DateTime.Now;
+
+                // Actualizar Person si se proporciona FullName
+                if (!string.IsNullOrEmpty(dto.FullName))
+                {
+                    var person = await _context.Persons.FindAsync(id);
+                    if (person != null)
+                    {
+                        var nameParts = dto.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (nameParts.Length >= 2)
+                        {
+                            person.FirstName = nameParts[0];
+                            person.LastName = nameParts[nameParts.Length - 1];
+                            person.MiddleName = nameParts.Length > 2 ? string.Join(" ", nameParts[1..^1]) : null;
+                            person.ModifiedDate = DateTime.Now;
+                        }
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar empleado");
+                return StatusCode(500, "Ocurrió un error al actualizar el empleado. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteEmployee(int id)
+        {
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+                
+                // Solo marcar como inactivo en lugar de eliminar físicamente
+                employee.CurrentFlag = false;
+                employee.ModifiedDate = DateTime.Now;
+
+                // También cerrar su historial de departamento actual
+                var currentDeptHistory = await _context.EmployeeDepartmentHistories
+                    .Where(edh => edh.BusinessEntityId == id && edh.EndDate == null)
+                    .FirstOrDefaultAsync();
+                
+                if (currentDeptHistory != null)
+                {
+                    currentDeptHistory.EndDate = DateTime.Now;
+                    currentDeptHistory.ModifiedDate = DateTime.Now;
+                }
+                
+                await _context.SaveChangesAsync();
+                
+                _logger.LogInformation("Empleado marcado como inactivo: {BusinessEntityId}", id);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar empleado");
+                return StatusCode(500, "Ocurrió un error al eliminar el empleado. Intente más tarde.");
+            }
+        }
+    }
+}

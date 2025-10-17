@@ -1,0 +1,75 @@
+﻿@page "/"
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>AdventureWorks Enterprise</PageTitle>
+
+<link href="~/css/home.css" rel="stylesheet" />
+
+<div class="dashboard-container">
+    <!-- Header Section -->
+    <div class="dashboard-header">
+        <div class="container">
+            <h1 class="page-title">AdventureWorks Enterprise</h1>
+            <p class="page-description">Sistema de gestión empresarial. Utilice las tarjetas para acceder a cada módulo.</p>
+        </div>
+    </div>
+
+    <!-- Cards Section -->
+    <div class="cards-section">
+        <div class="container">
+            <div class="row g-4">
+                
+                <!-- Recursos Humanos -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="module-card">
+                        <div class="card-icon hr-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3 class="card-title">Recursos Humanos</h3>
+                        <p class="card-description">Consulta y gestión de empleados y departamentos.</p>
+                        <button class="btn-outline hr-btn" @onclick="@(() => NavigateToModule("/employees"))">
+                            Ir a Empleados
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Producción -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="module-card">
+                        <div class="card-icon production-icon">
+                            <i class="fas fa-warehouse"></i>
+                        </div>
+                        <h3 class="card-title">Inventario</h3>
+                        <p class="card-description">Consulta y actualización de inventarios y productos.</p>
+                        <button class="btn-outline production-btn" @onclick="@(() => NavigateToModule("/products"))">
+                            Ir a Inventario
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ventas -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="module-card">
+                        <div class="card-icon sales-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <h3 class="card-title">Órdenes de Venta</h3>
+                        <p class="card-description">Consulta y gestión de órdenes de venta y análisis.</p>
+                        <button class="btn-outline sales-btn" @onclick="@(() => NavigateToModule("/orders"))">
+                            Ir a Órdenes de Venta
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void NavigateToModule(string url)
+    {
+        Navigation.NavigateTo(url);
+    }
+}

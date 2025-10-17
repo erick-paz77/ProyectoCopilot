@@ -1,0 +1,292 @@
+/* Estilo basado en la imagen de referencia - AdventureWorks Enterprise */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.dashboard-container {
+    min-height: 100vh;
+    background-color: #f8f9fa;
+    padding: 2rem 0;
+}
+
+/* Header Section */
+.dashboard-header {
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    padding: 2rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.page-title {
+    font-size: 2rem;
+    font-weight: 400;
+    color: #333;
+    margin-bottom: 0.5rem;
+    margin: 0;
+}
+
+.page-description {
+    font-size: 1rem;
+    color: #666;
+    margin: 0.5rem 0 0 0;
+    line-height: 1.4;
+}
+
+/* Cards Section */
+.cards-section {
+    padding: 0;
+}
+
+/* Module Cards */
+.module-card {
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    transition: box-shadow 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.module-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Card Icons */
+.card-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+}
+
+.card-icon i {
+    font-size: 2.5rem;
+    color: white;
+}
+
+/* Icon Colors */
+.hr-icon {
+    background-color: #007bff;
+}
+
+.production-icon {
+    background-color: #28a745;
+}
+
+.sales-icon {
+    background-color: #ffc107;
+}
+
+.sales-icon i {
+    color: #333 !important; /* Texto oscuro para el fondo amarillo */
+}
+
+/* Card Content */
+.card-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 0.75rem;
+    margin-top: 0;
+}
+
+.card-description {
+    font-size: 0.95rem;
+    color: #666;
+    line-height: 1.4;
+    margin-bottom: 1.5rem;
+    margin-top: 0;
+    text-align: center;
+}
+
+/* Outline Buttons */
+.btn-outline {
+    padding: 0.5rem 1.25rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border: 1px solid;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.hr-btn {
+    color: #007bff;
+    border-color: #007bff;
+}
+
+.hr-btn:hover {
+    background-color: #007bff;
+    color: white;
+}
+
+.production-btn {
+    color: #28a745;
+    border-color: #28a745;
+}
+
+.production-btn:hover {
+    background-color: #28a745;
+    color: white;
+}
+
+.sales-btn {
+    color: #ffc107;
+    border-color: #ffc107;
+}
+
+.sales-btn:hover {
+    background-color: #ffc107;
+    color: #333;
+}
+
+.btn-outline:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+/* Responsive Design */
+@media (max-width: 992px) {
+    .dashboard-header {
+        margin-bottom: 1.5rem;
+        padding: 1.5rem;
+    }
+    
+    .page-title {
+        font-size: 1.75rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-container {
+        padding: 1rem 0;
+    }
+    
+    .dashboard-header {
+        margin-bottom: 1rem;
+        padding: 1.25rem;
+    }
+    
+    .page-title {
+        font-size: 1.5rem;
+    }
+    
+    .page-description {
+        font-size: 0.9rem;
+    }
+    
+    .module-card {
+        height: 280px;
+        padding: 2rem 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .card-icon {
+        width: 70px;
+        height: 70px;
+        margin-bottom: 1.25rem;
+    }
+    
+    .card-icon i {
+        font-size: 2.2rem;
+    }
+    
+    .card-title {
+        font-size: 1.1rem;
+    }
+    
+    .card-description {
+        font-size: 0.9rem;
+        margin-bottom: 1.25rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .dashboard-header {
+        padding: 1rem;
+    }
+    
+    .page-title {
+        font-size: 1.3rem;
+    }
+    
+    .module-card {
+        height: 260px;
+        padding: 1.5rem 1rem;
+    }
+    
+    .card-icon {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 1rem;
+    }
+    
+    .card-icon i {
+        font-size: 2rem;
+    }
+    
+    .card-title {
+        font-size: 1rem;
+    }
+    
+    .card-description {
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+    }
+    
+    .btn-outline {
+        padding: 0.4rem 1rem;
+        font-size: 0.85rem;
+    }
+}
+
+/* Clean animations */
+.module-card {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Remove any unnecessary effects */
+.module-card * {
+    transition: none;
+}
+
+.btn-outline {
+    transition: all 0.2s ease;
+}
+
+.module-card:hover {
+    transition: box-shadow 0.2s ease;
+}

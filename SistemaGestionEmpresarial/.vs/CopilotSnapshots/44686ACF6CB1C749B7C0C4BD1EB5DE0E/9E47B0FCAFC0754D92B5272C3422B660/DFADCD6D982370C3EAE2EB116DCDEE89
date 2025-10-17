@@ -1,0 +1,570 @@
+﻿using AdventureWorks.Enterprise.Api.Data;
+using AdventureWorks.Enterprise.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Data.Common;
+
+namespace AdventureWorks.Enterprise.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class OrdersController : ControllerBase
+    {
+        private readonly AdventureWorksDbContext _context;
+        private readonly ILogger<OrdersController> _logger;
+
+        public OrdersController(AdventureWorksDbContext context, ILogger<OrdersController> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<SalesOrderHeaderDto>>> GetOrders()
+        {
+            try
+            {
+                _logger.LogInformation("Obteniendo órdenes con información de cliente y vendedor");
+
+                // Usar consulta SQL directa con joins para obtener información completa
+                var ordersData = await _context.Database.SqlQueryRaw<SalesOrderHeaderTempDto>(@"
+                    SELECT 
+                        soh.SalesOrderID,
+                        soh.OrderDate,
+                        soh.DueDate,
+                        soh.CustomerID,
+                        soh.SubTotal,
+                        soh.TaxAmt,
+                        soh.Freight,
+                        soh.TotalDue,
+                        soh.Status,
+                        soh.SalesPersonID,
+                        -- Información del cliente
+                        ISNULL(LTRIM(RTRIM(CONCAT(cp.FirstName, ' ', ISNULL(cp.MiddleName, ''), ' ', cp.LastName))), 'Cliente no disponible') as CustomerName,
+                        ISNULL(c.AccountNumber, 'N/A') as CustomerAccountNumber,
+                        -- Información del vendedor
+                        ISNULL(LTRIM(RTRIM(CONCAT(sp.FirstName, ' ', ISNULL(sp.MiddleName, ''), ' ', sp.LastName))), 'Sin asignar') as SalesPersonName
+                    FROM Sales.SalesOrderHeader soh
+                    -- Join con Customer
+                    LEFT JOIN Sales.Customer c ON soh.CustomerID = c.CustomerID
+                    -- Join con Person del Customer
+                    LEFT JOIN Person.Person cp ON c.PersonID = cp.BusinessEntityID
+                    -- Join con SalesPerson
+                    LEFT JOIN Sales.SalesPerson sales ON soh.SalesPersonID = sales.BusinessEntityID
+                    -- Join con Employee para obtener información del vendedor
+                    LEFT JOIN HumanResources.Employee emp ON sales.BusinessEntityID = emp.BusinessEntityID
+                    -- Join con Person del SalesPerson
+                    LEFT JOIN Person.Person sp ON emp.BusinessEntityID = sp.BusinessEntityID
+                    ORDER BY soh.OrderDate DESC").ToListAsync();
+
+                var orders = ordersData.Select(o => new SalesOrderHeaderDto
+                {
+                    SalesOrderId = o.SalesOrderId,
+                    OrderDate = o.OrderDate,
+                    DueDate = o.DueDate,
+                    CustomerId = o.CustomerId,
+                    SubTotal = o.SubTotal,
+                    TaxAmt = o.TaxAmt,
+                    Freight = o.Freight,
+                    TotalDue = o.TotalDue,
+                    Status = o.Status,
+                    SalesPersonId = o.SalesPersonId,
+                    CustomerName = o.CustomerName,
+                    CustomerAccountNumber = o.CustomerAccountNumber,
+                    SalesPersonName = o.SalesPersonName
+                }).ToList();
+
+                _logger.LogInformation("Se obtuvieron {Count} órdenes con información completa", orders.Count);
+                return Ok(orders);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener órdenes");
+                return StatusCode(500, "Ocurrió un error al obtener las órdenes. Intente más tarde.");
+            }
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<SalesOrderHeaderDto>> GetOrder(int id)
+        {
+            try
+            {
+                _logger.LogInformation("Obteniendo orden {OrderId} con información completa", id);
+
+                // Usar consulta SQL directa con joins para obtener información completa
+                var ordersData = await _context.Database.SqlQueryRaw<SalesOrderHeaderTempDto>(@"
+                    SELECT 
+                        soh.SalesOrderID,
+                        soh.OrderDate,
+                        soh.DueDate,
+                        soh.CustomerID,
+                        soh.SubTotal,
+                        soh.TaxAmt,
+                        soh.Freight,
+                        soh.TotalDue,
+                        soh.Status,
+                        soh.SalesPersonID,
+                        -- Información del cliente
+                        ISNULL(LTRIM(RTRIM(CONCAT(cp.FirstName, ' ', ISNULL(cp.MiddleName, ''), ' ', cp.LastName))), 'Cliente no disponible') as CustomerName,
+                        ISNULL(c.AccountNumber, 'N/A') as CustomerAccountNumber,
+                        -- Información del vendedor
+                        ISNULL(LTRIM(RTRIM(CONCAT(sp.FirstName, ' ', ISNULL(sp.MiddleName, ''), ' ', sp.LastName))), 'Sin asignar') as SalesPersonName
+                    FROM Sales.SalesOrderHeader soh
+                    -- Join con Customer
+                    LEFT JOIN Sales.Customer c ON soh.CustomerID = c.CustomerID
+                    -- Join con Person del Customer
+                    LEFT JOIN Person.Person cp ON c.PersonID = cp.BusinessEntityID
+                    -- Join con SalesPerson
+                    LEFT JOIN Sales.SalesPerson sales ON soh.SalesPersonID = sales.BusinessEntityID
+                    -- Join con Employee para obtener información del vendedor
+                    LEFT JOIN HumanResources.Employee emp ON sales.BusinessEntityID = emp.BusinessEntityID
+                    -- Join con Person del SalesPerson
+                    LEFT JOIN Person.Person sp ON emp.BusinessEntityID = sp.BusinessEntityID
+                    WHERE soh.SalesOrderID = {0}", id).ToListAsync();
+
+                var orderData = ordersData.FirstOrDefault();
+                if (orderData == null)
+                {
+                    return NotFound("Orden no encontrada.");
+                }
+
+                var order = new SalesOrderHeaderDto
+                {
+                    SalesOrderId = orderData.SalesOrderId,
+                    OrderDate = orderData.OrderDate,
+                    DueDate = orderData.DueDate,
+                    CustomerId = orderData.CustomerId,
+                    SubTotal = orderData.SubTotal,
+                    TaxAmt = orderData.TaxAmt,
+                    Freight = orderData.Freight,
+                    TotalDue = orderData.TotalDue,
+                    Status = orderData.Status,
+                    SalesPersonId = orderData.SalesPersonId,
+                    CustomerName = orderData.CustomerName,
+                    CustomerAccountNumber = orderData.CustomerAccountNumber,
+                    SalesPersonName = orderData.SalesPersonName
+                };
+
+                _logger.LogInformation("Orden {OrderId} obtenida con información completa: Cliente: {Customer}, Vendedor: {SalesPerson}", 
+                    id, order.CustomerName, order.SalesPersonName);
+
+                return Ok(order);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener orden");
+                return StatusCode(500, "Ocurrió un error al obtener la orden. Intente más tarde.");
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<SalesOrderHeaderDto>> CreateOrder(SalesOrderHeaderDto dto)
+        {
+            try
+            {
+                var order = new SalesOrderHeader
+                {
+                    OrderDate = dto.OrderDate,
+                    DueDate = dto.DueDate,
+                    CustomerId = dto.CustomerId,
+                    SubTotal = dto.SubTotal,
+                    TaxAmt = dto.TaxAmt,
+                    Freight = dto.Freight,
+                    Status = dto.Status,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now,
+                    OnlineOrderFlag = true,
+                    BillToAddressId = 1,
+                    ShipToAddressId = 1,
+                    ShipMethodId = 1
+                };
+                _context.SalesOrderHeaders.Add(order);
+                await _context.SaveChangesAsync();
+                dto.SalesOrderId = order.SalesOrderId;
+                return CreatedAtAction(nameof(GetOrder), new { id = order.SalesOrderId }, dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear orden");
+                return StatusCode(500, "Ocurrió un error al crear la orden. Intente más tarde.");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateOrder(int id, SalesOrderHeaderDto dto)
+        {
+            if (id != dto.SalesOrderId)
+                return BadRequest("El ID no coincide.");
+            try
+            {
+                var order = await _context.SalesOrderHeaders.FindAsync(id);
+                if (order == null)
+                    return NotFound("Orden no encontrada.");
+                order.OrderDate = dto.OrderDate;
+                order.DueDate = dto.DueDate;
+                order.CustomerId = dto.CustomerId;
+                order.SubTotal = dto.SubTotal;
+                order.TaxAmt = dto.TaxAmt;
+                order.Freight = dto.Freight;
+                order.Status = dto.Status;
+                order.ModifiedDate = DateTime.Now;
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar orden");
+                return StatusCode(500, "Ocurrió un error al actualizar la orden. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteOrder(int id)
+        {
+            try
+            {
+                var order = await _context.SalesOrderHeaders.FindAsync(id);
+                if (order == null)
+                    return NotFound("Orden no encontrada.");
+                _context.SalesOrderHeaders.Remove(order);
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar orden");
+                return StatusCode(500, "Ocurrió un error al eliminar la orden. Intente más tarde.");
+            }
+        }
+
+        // CRUD para detalles de orden
+        [HttpGet("{orderId}/details")]
+        public async Task<ActionResult<IEnumerable<SalesOrderDetailDto>>> GetOrderDetails(int orderId)
+        {
+            try
+            {
+                _logger.LogInformation("Obteniendo detalles de orden {OrderId} con información de productos", orderId);
+
+                // Usar consulta SQL directa con JOIN para obtener información del producto
+                var detailsData = await _context.Database.SqlQueryRaw<SalesOrderDetailTempDto>(@"
+                    SELECT 
+                        sod.SalesOrderID,
+                        sod.SalesOrderDetailID,
+                        sod.OrderQty,
+                        sod.ProductID,
+                        sod.UnitPrice,
+                        sod.LineTotal,
+                        -- Información del producto
+                        ISNULL(p.Name, 'Producto no disponible') as ProductName,
+                        ISNULL(p.ProductNumber, 'N/A') as ProductNumber,
+                        ISNULL(p.Color, 'N/A') as ProductColor,
+                        ISNULL(p.Size, 'N/A') as ProductSize
+                    FROM Sales.SalesOrderDetail sod
+                    -- Join con Product
+                    LEFT JOIN Production.Product p ON sod.ProductID = p.ProductID
+                    WHERE sod.SalesOrderID = {0}
+                    ORDER BY sod.SalesOrderDetailID", orderId).ToListAsync();
+
+                var details = detailsData.Select(d => new SalesOrderDetailDto
+                {
+                    SalesOrderId = d.SalesOrderId,
+                    SalesOrderDetailId = d.SalesOrderDetailId,
+                    OrderQty = d.OrderQty,
+                    ProductId = d.ProductId,
+                    UnitPrice = d.UnitPrice,
+                    LineTotal = d.LineTotal,
+                    ProductName = d.ProductName,
+                    ProductNumber = d.ProductNumber,
+                    ProductColor = d.ProductColor,
+                    ProductSize = d.ProductSize
+                }).ToList();
+
+                _logger.LogInformation("Se obtuvieron {Count} detalles con información de productos para la orden {OrderId}", details.Count, orderId);
+                return Ok(details);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener detalles de orden");
+                return StatusCode(500, "Ocurrió un error al obtener los detalles de la orden. Intente más tarde.");
+            }
+        }
+
+        [HttpPost("{orderId}/details")]
+        public async Task<ActionResult<SalesOrderDetailDto>> CreateOrderDetail(int orderId, SalesOrderDetailDto dto)
+        {
+            try
+            {
+                var detail = new SalesOrderDetail
+                {
+                    SalesOrderId = orderId,
+                    OrderQty = dto.OrderQty,
+                    ProductId = dto.ProductId,
+                    UnitPrice = dto.UnitPrice,
+                    UnitPriceDiscount = 0,
+                    SpecialOfferId = 1,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.SalesOrderDetails.Add(detail);
+                await _context.SaveChangesAsync();
+                dto.SalesOrderDetailId = detail.SalesOrderDetailId;
+                return CreatedAtAction(nameof(GetOrderDetails), new { orderId }, dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear detalle de orden");
+                return StatusCode(500, "Ocurrió un error al crear el detalle de la orden. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("{orderId}/details/{detailId}")]
+        public async Task<IActionResult> DeleteOrderDetail(int orderId, int detailId)
+        {
+            try
+            {
+                var detail = await _context.SalesOrderDetails
+                    .FirstOrDefaultAsync(d => d.SalesOrderId == orderId && d.SalesOrderDetailId == detailId);
+                if (detail == null)
+                    return NotFound("Detalle de orden no encontrado.");
+                _context.SalesOrderDetails.Remove(detail);
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar detalle de orden");
+                return StatusCode(500, "Ocurrió un error al eliminar el detalle de la orden. Intente más tarde.");
+            }
+        }
+
+        // Endpoint optimizado con paginación para el listado (VERSIÓN ROBUSTA)
+        [HttpGet("paginated")]
+        public async Task<ActionResult<object>> GetOrdersPaginated(
+            [FromQuery] int page = 1, 
+            [FromQuery] int pageSize = 20, 
+            [FromQuery] string? search = null,
+            [FromQuery] string sortBy = "OrderDate",
+            [FromQuery] bool sortDescending = true)
+        {
+            try
+            {
+                _logger.LogInformation("Obteniendo órdenes paginadas - Página: {Page}, Tamaño: {PageSize}, Búsqueda: {Search}", 
+                    page, pageSize, search ?? "N/A");
+
+                // Validar parámetros
+                if (page < 1) page = 1;
+                if (pageSize < 1 || pageSize > 100) pageSize = 20;
+
+                // Verificar conexión a base de datos
+                if (!await VerifyDatabaseConnection())
+                {
+                    _logger.LogError("No se puede establecer conexión con la base de datos");
+                    return StatusCode(500, "Error de conexión con la base de datos. Verifique la configuración.");
+                }
+
+                var offset = (page - 1) * pageSize;
+
+                // Usar Entity Framework LINQ en lugar de SQL directo para evitar problemas de conexión
+                var query = _context.SalesOrderHeaders
+                    .Select(soh => new
+                    {
+                        soh.SalesOrderId,
+                        soh.OrderDate,
+                        soh.DueDate,
+                        soh.CustomerId,
+                        soh.SubTotal,
+                        soh.TaxAmt,
+                        soh.Freight,
+                        soh.TotalDue,
+                        soh.Status,
+                        soh.SalesPersonId
+                    })
+                    .AsQueryable();
+
+                // Aplicar filtro de búsqueda si existe
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    query = query.Where(o => 
+                        o.SalesOrderId.ToString().Contains(search) ||
+                        o.CustomerId.ToString().Contains(search)
+                    );
+                }
+
+                // Aplicar ordenamiento
+                query = sortBy?.ToLower() switch
+                {
+                    "customerid" => sortDescending ? query.OrderByDescending(o => o.CustomerId) : query.OrderBy(o => o.CustomerId),
+                    "totaldue" => sortDescending ? query.OrderByDescending(o => o.TotalDue) : query.OrderBy(o => o.TotalDue),
+                    "status" => sortDescending ? query.OrderByDescending(o => o.Status) : query.OrderBy(o => o.Status),
+                    _ => sortDescending ? query.OrderByDescending(o => o.OrderDate) : query.OrderBy(o => o.OrderDate)
+                };
+
+                // Obtener conteo total
+                var totalRecords = await query.CountAsync();
+
+                // Aplicar paginación y obtener datos
+                var ordersData = await query
+                    .Skip(offset)
+                    .Take(pageSize)
+                    .ToListAsync();
+
+                // Mapear a DTOs (sin información adicional por ahora para simplificar)
+                var orders = ordersData.Select(o => new SalesOrderHeaderDto
+                {
+                    SalesOrderId = o.SalesOrderId,
+                    OrderDate = o.OrderDate,
+                    DueDate = o.DueDate,
+                    CustomerId = o.CustomerId,
+                    SubTotal = o.SubTotal,
+                    TaxAmt = o.TaxAmt,
+                    Freight = o.Freight,
+                    TotalDue = o.TotalDue,
+                    Status = o.Status,
+                    SalesPersonId = o.SalesPersonId,
+                    CustomerName = "Cliente pendiente", // Simplificado por ahora
+                    CustomerAccountNumber = "N/A",
+                    SalesPersonName = "Vendedor pendiente"
+                }).ToList();
+
+                var totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
+
+                var result = new
+                {
+                    Data = orders,
+                    Pagination = new
+                    {
+                        CurrentPage = page,
+                        PageSize = pageSize,
+                        TotalRecords = totalRecords,
+                        TotalPages = totalPages,
+                        HasPreviousPage = page > 1,
+                        HasNextPage = page < totalPages
+                    },
+                    Debug = new
+                    {
+                        Message = "Usando Entity Framework LINQ (simplificado)",
+                        ConnectionString = _context.Database.GetConnectionString()?.Substring(0, Math.Min(50, _context.Database.GetConnectionString()?.Length ?? 0)) + "...",
+                        DatabaseProvider = _context.Database.ProviderName
+                    }
+                };
+
+                _logger.LogInformation("Página {Page}/{TotalPages} - {Count} órdenes de {Total} totales (EF LINQ)", 
+                    page, totalPages, orders.Count, totalRecords);
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener órdenes paginadas: {Error}", ex.Message);
+                return StatusCode(500, new 
+                { 
+                    Error = ex.Message,
+                    Type = ex.GetType().Name,
+                    InnerError = ex.InnerException?.Message,
+                    Suggestion = "Verifique la configuración de la base de datos y la cadena de conexión"
+                });
+            }
+        }
+
+        // Método auxiliar para verificar la conexión a la base de datos
+        private async Task<bool> VerifyDatabaseConnection()
+        {
+            try
+            {
+                return await _context.Database.CanConnectAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al verificar conexión a la base de datos: {Error}", ex.Message);
+                return false;
+            }
+        }
+
+        // Endpoint de diagnóstico para verificar la configuración de la base de datos
+        [HttpGet("diagnostics")]
+        public async Task<ActionResult<object>> GetDiagnostics()
+        {
+            try
+            {
+                var connectionString = _context.Database.GetConnectionString();
+                var canConnect = await _context.Database.CanConnectAsync();
+                
+                var result = new Dictionary<string, object>
+                {
+                    ["DatabaseConnection"] = new
+                    {
+                        CanConnect = canConnect,
+                        ConnectionString = connectionString?.Substring(0, Math.Min(100, connectionString?.Length ?? 0)) + "...",
+                        Provider = _context.Database.ProviderName,
+                        HasConnectionString = !string.IsNullOrEmpty(connectionString)
+                    },
+                    ["TableExists"] = new
+                    {
+                        SalesOrderHeader = await TableExistsAsync("Sales.SalesOrderHeader"),
+                        Customer = await TableExistsAsync("Sales.Customer"),
+                        Person = await TableExistsAsync("Person.Person")
+                    },
+                    ["Configuration"] = new
+                    {
+                        Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+                        Timestamp = DateTime.Now
+                    }
+                };
+
+                if (canConnect)
+                {
+                    // Intentar obtener un conteo básico
+                    try
+                    {
+                        var orderCount = await _context.SalesOrderHeaders.CountAsync();
+                        result["DataCheck"] = new
+                        {
+                            TotalOrders = orderCount,
+                            SampleOrderExists = orderCount > 0
+                        };
+                    }
+                    catch (Exception countEx)
+                    {
+                        _logger.LogWarning(countEx, "No se pudo obtener conteo de órdenes");
+                        result["DataCheck"] = new
+                        {
+                            Error = "No se pudo acceder a los datos",
+                            Message = countEx.Message
+                        };
+                    }
+                }
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error en diagnósticos");
+                return StatusCode(500, new 
+                { 
+                    Error = ex.Message,
+                    Type = ex.GetType().Name,
+                    StackTrace = ex.StackTrace
+                });
+            }
+        }
+
+        private async Task<bool> TableExistsAsync(string tableName)
+        {
+            try
+            {
+                var query = $"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA + '.' + TABLE_NAME = '{tableName}'";
+                using var connection = _context.Database.GetDbConnection();
+                await connection.OpenAsync();
+                using var command = connection.CreateCommand();
+                command.CommandText = query;
+                var result = await command.ExecuteScalarAsync();
+                return Convert.ToInt32(result) > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+}}

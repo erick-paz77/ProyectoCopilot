@@ -1,0 +1,65 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\obj\\Debug\\net8.0\\scopedcss\\projectbundle\\AdventureWorks.Enterprise.WebApp.bundle.scp.css",
+      "PackagePath": "staticwebassets\\AdventureWorks.Enterprise.WebApp.bundle.scp.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\app.css",
+      "PackagePath": "staticwebassets\\app.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\css\\home.css",
+      "PackagePath": "staticwebassets\\css\\home.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\css\\orderDetails.css",
+      "PackagePath": "staticwebassets\\css\\orderDetails.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\css\\ordersList.css",
+      "PackagePath": "staticwebassets\\css\\ordersList.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\css\\productList.css",
+      "PackagePath": "staticwebassets\\css\\productList.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\css\\toast.css",
+      "PackagePath": "staticwebassets\\css\\toast.css"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\favicon.png",
+      "PackagePath": "staticwebassets\\favicon.png"
+    },
+    {
+      "Id": "C:\\Users\\alex3\\Downloads\\SistemaGestionEmpresarial\\SistemaGestionEmpresarial\\AdventureWorks.Enterprise.WebApp\\wwwroot\\js\\orderDetails.js",
+      "PackagePath": "staticwebassets\\js\\orderDetails.js"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.AdventureWorks.Enterprise.WebApp.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.AdventureWorks.Enterprise.WebApp.props",
+      "PackagePath": "build\\AdventureWorks.Enterprise.WebApp.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.AdventureWorks.Enterprise.WebApp.props",
+      "PackagePath": "buildMultiTargeting\\AdventureWorks.Enterprise.WebApp.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.AdventureWorks.Enterprise.WebApp.props",
+      "PackagePath": "buildTransitive\\AdventureWorks.Enterprise.WebApp.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

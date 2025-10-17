@@ -1,0 +1,390 @@
+﻿@page "/orders"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@using AdventureWorks.Enterprise.WebApp.Components.Shared
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-4 text-success">
+                <i class="fas fa-chart-line"></i> Portal de Ventas
+            </h1>
+            <p class="lead text-muted">Gestión de órdenes de venta de AdventureWorks</p>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Buscar órdenes..." @bind="searchTerm" @onkeyup="FilterOrders" />
+                @if (!string.IsNullOrEmpty(searchTerm))
+                {
+                    <button class="btn btn-outline-secondary" type="button" @onclick="ClearSearch">
+                        <i class="fas fa-times"></i>
+                    </button>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(searchTerm) && filteredOrders.Any())
+            {
+                <small class="text-muted mt-1 d-block">
+                    <i class="fas fa-filter"></i> 
+                    Se encontraron @filteredOrders.Count de @orders.Count órdenes
+                </small>
+            }
+        </div>
+        <div class="col-md-6 text-end">
+            <button class="btn btn-outline-success ms-2" @onclick="RefreshOrders" disabled="@isLoading">
+                @if (isRefreshing)
+                {
+                    <i class="fas fa-spinner fa-spin"></i>
+                }
+                else
+                {
+                    <i class="fas fa-sync-alt"></i>
+                }
+                Actualizar
+            </button>
+        </div>
+    </div>
+
+    <!-- Indicador de carga personalizado -->
+    <LoadingIndicator IsLoading="@isLoading" 
+                      Message="Cargando órdenes de venta..." 
+                      SubMessage="Obteniendo información desde la base de datos"
+                      ShowPulse="true" 
+                      ShowDots="true"
+                      Color="LoadingIndicator.LoadingColor.Success" />
+
+    @if (!isLoading)
+    {
+        @if (filteredOrders.Any())
+        {
+            <!-- Estadísticas rápidas -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@orders.Count</h3>
+                            <small>Total Órdenes</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@orders.Count(o => o.Status == 5)</h3>
+                            <small>Completadas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@orders.Count(o => o.Status < 5)</h3>
+                            <small>En Proceso</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@orders.Where(o => o.TotalDue.HasValue).Sum(o => o.TotalDue.Value).ToString("C")</h3>
+                            <small>Valor Total</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista de órdenes -->
+            <div class="row">
+                @foreach (var order in filteredOrders)
+                {
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card h-100 shadow-sm order-card">
+                            <div class="card-header bg-success text-white">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-receipt"></i> Orden #@order.SalesOrderId
+                                    </h5>
+                                    <span class="badge @GetStatusBadgeClass(order.Status)">
+                                        <i class="fas @GetStatusIcon(order.Status)"></i>
+                                        @GetStatusText(order.Status)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-calendar text-success"></i> Fecha de Orden:</strong>
+                                    <br />
+                                    <span class="text-muted">@order.OrderDate.ToString("dd/MM/yyyy")</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-calendar-check text-info"></i> Fecha de Entrega:</strong>
+                                    <br />
+                                    <span class="text-muted">@order.DueDate.ToString("dd/MM/yyyy")</span>
+                                    @if (order.DueDate < DateTime.Now && order.Status < 5)
+                                    {
+                                        <small class="d-block text-danger">
+                                            <i class="fas fa-exclamation-triangle"></i> Vencida
+                                        </small>
+                                    }
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-user text-primary"></i> Cliente:</strong>
+                                    <br />
+                                    <span class="text-success fw-bold">@(order.CustomerName ?? "Cliente no disponible")</span>
+                                    <br />
+                                    <small class="text-muted">
+                                        <i class="fas fa-id-card"></i> ID: @order.CustomerId
+                                        @if (!string.IsNullOrEmpty(order.CustomerAccountNumber) && order.CustomerAccountNumber != "N/A")
+                                        {
+                                            <span> | Cuenta: @order.CustomerAccountNumber</span>
+                                        }
+                                    </small>
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-user-tie text-info"></i> Vendedor:</strong>
+                                    <br />
+                                    @if (!string.IsNullOrEmpty(order.SalesPersonName) && order.SalesPersonName != "Sin asignar")
+                                    {
+                                        <span class="text-info fw-bold">@order.SalesPersonName</span>
+                                        @if (order.SalesPersonId.HasValue)
+                                        {
+                                            <br />
+                                            <small class="text-muted">
+                                                <i class="fas fa-id-badge"></i> ID: @order.SalesPersonId
+                                            </small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Sin vendedor asignado</span>
+                                    }
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-dollar-sign text-warning"></i> Total:</strong>
+                                    <br />
+                                    <span class="h5 text-success">
+                                        @(order.TotalDue?.ToString("C") ?? "N/A")
+                                    </span>
+                                </div>
+                                <div class="row text-center small">
+                                    <div class="col-4">
+                                        <strong>Subtotal</strong><br />
+                                        <span class="text-muted">@order.SubTotal.ToString("C")</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Impuestos</strong><br />
+                                        <span class="text-muted">@order.TaxAmt.ToString("C")</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Envío</strong><br />
+                                        <span class="text-muted">@order.Freight.ToString("C")</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-light">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-success btn-sm flex-fill" @onclick="() => NavigateToDetails(order.SalesOrderId)">
+                                        <i class="fas fa-eye"></i> Ver Detalles
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (filteredOrders.Count != orders.Count)
+            {
+                <div class="alert alert-info text-center mt-4">
+                    <i class="fas fa-filter"></i>
+                    Mostrando @filteredOrders.Count de @orders.Count órdenes
+                    <button class="btn btn-sm btn-outline-success ms-2" @onclick="ClearSearch">
+                        <i class="fas fa-times"></i> Limpiar filtro
+                    </button>
+                </div>
+            }
+        }
+        else if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <div class="alert alert-warning text-center">
+                <i class="fas fa-search fa-2x mb-3"></i>
+                <h4>No se encontraron resultados</h4>
+                <p>No hay órdenes que coincidan con "<strong>@searchTerm</strong>".</p>
+                <button class="btn btn-success" @onclick="ClearSearch">
+                    <i class="fas fa-times"></i> Limpiar búsqueda
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-receipt fa-2x mb-3"></i>
+                <h4>No hay órdenes registradas</h4>
+                <p>No se encontraron órdenes de venta en el sistema.</p>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .order-card {
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        border: none;
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    }
+
+    .card-header {
+        border-radius: 0.375rem 0.375rem 0 0;
+    }
+
+    .btn {
+        border-radius: 0.375rem;
+    }
+
+    .badge {
+        font-size: 0.8em;
+    }
+
+    .card.bg-success, .card.bg-info, .card.bg-warning, .card.bg-primary {
+        border: none;
+        transition: transform 0.2s ease-in-out;
+    }
+
+    .card.bg-success:hover, .card.bg-info:hover, .card.bg-warning:hover, .card.bg-primary:hover {
+        transform: scale(1.05);
+    }
+
+    .input-group .btn {
+        border-radius: 0 0.375rem 0.375rem 0;
+    }
+</style>
+
+@code {
+    private List<SalesOrderHeaderDto> orders = new();
+    private List<SalesOrderHeaderDto> filteredOrders = new();
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+    private bool isRefreshing = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrders();
+    }
+
+    private async Task LoadOrders()
+    {
+        isLoading = true;
+        try
+        {
+            orders = await ApiService.GetSalesOrdersAsync();
+            filteredOrders = orders;
+        }
+        catch (Exception)
+        {
+            orders = new List<SalesOrderHeaderDto>();
+            filteredOrders = new List<SalesOrderHeaderDto>();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshOrders()
+    {
+        isRefreshing = true;
+        try
+        {
+            orders = await ApiService.GetSalesOrdersAsync();
+            FilterOrders(); // Mantener el filtro actual
+        }
+        catch (Exception)
+        {
+            // Manejar error silenciosamente
+        }
+        finally
+        {
+            isRefreshing = false;
+        }
+    }
+
+    private void FilterOrders()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredOrders = orders;
+        }
+        else
+        {
+            filteredOrders = orders.Where(o =>
+                o.SalesOrderId.ToString().Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                o.CustomerId.ToString().Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                o.OrderDate.ToString("dd/MM/yyyy").Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                o.TotalDue?.ToString("C").Contains(searchTerm, StringComparison.OrdinalIgnoreCase) == true
+            ).ToList();
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = string.Empty;
+        filteredOrders = orders;
+    }
+
+    private void NavigateToDetails(int orderId)
+    {
+        Navigation.NavigateTo($"/orders/{orderId}");
+    }
+
+    private string GetStatusBadgeClass(byte status)
+    {
+        return status switch
+        {
+            1 => "bg-secondary",    // In Process
+            2 => "bg-warning",      // Approved
+            3 => "bg-info",         // Backordered
+            4 => "bg-danger",       // Rejected
+            5 => "bg-success",      // Shipped
+            6 => "bg-dark",         // Cancelled
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetStatusIcon(byte status)
+    {
+        return status switch
+        {
+            1 => "fa-clock",           // In Process
+            2 => "fa-check",           // Approved
+            3 => "fa-pause",           // Backordered
+            4 => "fa-times",           // Rejected
+            5 => "fa-check-circle",    // Shipped
+            6 => "fa-ban",             // Cancelled
+            _ => "fa-question"
+        };
+    }
+
+    private string GetStatusText(byte status)
+    {
+        return status switch
+        {
+            1 => "En Proceso",
+            2 => "Aprobada",
+            3 => "Pendiente",
+            4 => "Rechazada",
+            5 => "Enviada",
+            6 => "Cancelada",
+            _ => "Desconocido"
+        };
+    }
+}

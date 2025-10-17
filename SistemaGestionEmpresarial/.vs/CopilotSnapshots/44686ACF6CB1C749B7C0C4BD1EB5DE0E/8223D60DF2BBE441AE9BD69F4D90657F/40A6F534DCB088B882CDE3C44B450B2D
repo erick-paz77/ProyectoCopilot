@@ -1,0 +1,337 @@
+﻿@page "/employees/create"
+@page "/employees/edit/{id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="/employees" class="text-decoration-none">
+                            <i class="fas fa-users"></i> Empleados
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active">
+                        @(IsEditing ? "Editar Empleado" : "Nuevo Empleado")
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="display-5 text-primary">
+                <i class="fas @(IsEditing ? "fa-edit" : "fa-user-plus")"></i>
+                @(IsEditing ? "Editar Empleado" : "Nuevo Empleado")
+            </h1>
+        </div>
+    </div>
+
+    @if (isLoading && IsEditing)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando datos del empleado...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-form"></i> Formulario de Empleado
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>Error:</strong> @errorMessage
+                                <button type="button" class="btn-close" aria-label="Close" @onclick="() => errorMessage = string.Empty"></button>
+                            </div>
+                        }
+
+                        <EditForm Model="employeeModel" OnValidSubmit="HandleSubmit">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="row">
+                                @if (!IsEditing)
+                                {
+                                    <!-- Campos de nombre para crear -->
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Nombre *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="firstName" 
+                                                   placeholder="Ingrese el nombre" />
+                                        @if (string.IsNullOrWhiteSpace(firstName))
+                                        {
+                                            <div class="text-danger small">El nombre es obligatorio</div>
+                                        }
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Segundo Nombre
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="middleName" 
+                                                   placeholder="Segundo nombre (opcional)" />
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Apellido *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="lastName" 
+                                                   placeholder="Ingrese el apellido" />
+                                        @if (string.IsNullOrWhiteSpace(lastName))
+                                        {
+                                            <div class="text-danger small">El apellido es obligatorio</div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <!-- Campo nombre completo para editar -->
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Nombre Completo *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="employeeModel.FullName" 
+                                                   placeholder="Ingrese el nombre completo" />
+                                        <ValidationMessage For="@(() => employeeModel.FullName)" class="text-danger small" />
+                                    </div>
+                                }
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-id-card"></i> ID Nacional *
+                                    </label>
+                                    <InputText class="form-control" @bind-Value="employeeModel.NationalIdNumber" 
+                                               placeholder="Ingrese el ID nacional" />
+                                    <ValidationMessage For="@(() => employeeModel.NationalIdNumber)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-briefcase"></i> Puesto de Trabajo *
+                                    </label>
+                                    <InputText class="form-control" @bind-Value="employeeModel.JobTitle" 
+                                               placeholder="Ingrese el puesto de trabajo" />
+                                    <ValidationMessage For="@(() => employeeModel.JobTitle)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-birthday-cake"></i> Fecha de Nacimiento *
+                                    </label>
+                                    <InputDate class="form-control" @bind-Value="employeeModel.BirthDate" />
+                                    <ValidationMessage For="@(() => employeeModel.BirthDate)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-venus-mars"></i> Género *
+                                    </label>
+                                    <InputSelect class="form-select" @bind-Value="employeeModel.Gender">
+                                        <option value="">Seleccione género</option>
+                                        <option value="M">Masculino</option>
+                                        <option value="F">Femenino</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => employeeModel.Gender)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-calendar-alt"></i> Fecha de Contratación *
+                                    </label>
+                                    <InputDate class="form-control" @bind-Value="employeeModel.HireDate" />
+                                    <ValidationMessage For="@(() => employeeModel.HireDate)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-check mt-4">
+                                        <InputCheckbox class="form-check-input" @bind-Value="employeeModel.CurrentFlag" 
+                                                       id="currentFlag" />
+                                        <label class="form-check-label fw-bold" for="currentFlag">
+                                            <i class="fas fa-toggle-on"></i> Empleado Activo
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-4">
+                                <div class="col">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <button type="button" class="btn btn-secondary" @onclick="NavigateBack">
+                                            <i class="fas fa-times"></i> Cancelar
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" disabled="@(isSubmitting || !IsFormValid())">
+                                            @if (isSubmitting)
+                                            {
+                                                <span class="spinner-border spinner-border-sm me-2" role="status">
+                                                    <span class="visually-hidden">Guardando...</span>
+                                                </span>
+                                            }
+                                            <i class="fas fa-save"></i> 
+                                            @(IsEditing ? "Actualizar" : "Crear") Empleado
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private EmployeeDto employeeModel = new()
+    {
+        BirthDate = DateTime.Today.AddYears(-25),
+        HireDate = DateTime.Today,
+        CurrentFlag = true
+    };
+
+    private string firstName = string.Empty;
+    private string middleName = string.Empty;
+    private string lastName = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private bool IsEditing => Id.HasValue && Id > 0;
+    private bool isLoading = false;
+    private bool isSubmitting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsEditing)
+        {
+            await LoadEmployee();
+        }
+    }
+
+    private async Task LoadEmployee()
+    {
+        isLoading = true;
+        var employee = await ApiService.GetEmployeeAsync(Id!.Value);
+        if (employee != null)
+        {
+            employeeModel = employee;
+            // Separar el nombre completo para edición
+            if (!string.IsNullOrEmpty(employee.FullName))
+            {
+                var nameParts = employee.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (nameParts.Length >= 1) firstName = nameParts[0];
+                if (nameParts.Length >= 2) lastName = nameParts[^1];
+                if (nameParts.Length > 2) middleName = string.Join(" ", nameParts[1..^1]);
+            }
+        }
+        else
+        {
+            errorMessage = "No se encontró el empleado solicitado.";
+            await Task.Delay(3000);
+            Navigation.NavigateTo("/employees");
+        }
+        isLoading = false;
+    }
+
+    private bool IsFormValid()
+    {
+        if (IsEditing)
+        {
+            return !string.IsNullOrWhiteSpace(employeeModel.FullName) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.NationalIdNumber) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.JobTitle) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.Gender);
+        }
+        else
+        {
+            return !string.IsNullOrWhiteSpace(firstName) &&
+                   !string.IsNullOrWhiteSpace(lastName) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.NationalIdNumber) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.JobTitle) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.Gender);
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            // Para nuevos empleados, construir el nombre completo
+            if (!IsEditing)
+            {
+                var fullNameParts = new List<string> { firstName.Trim() };
+                if (!string.IsNullOrWhiteSpace(middleName))
+                    fullNameParts.Add(middleName.Trim());
+                fullNameParts.Add(lastName.Trim());
+                
+                employeeModel.FullName = string.Join(" ", fullNameParts);
+            }
+
+            bool success = false;
+
+            if (IsEditing)
+            {
+                success = await ApiService.UpdateEmployeeAsync(Id!.Value, employeeModel);
+            }
+            else
+            {
+                success = await ApiService.CreateEmployeeAsync(employeeModel);
+            }
+
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", 
+                    $"Empleado {(IsEditing ? "actualizado" : "creado")} exitosamente.");
+                Navigation.NavigateTo("/employees");
+            }
+            else
+            {
+                errorMessage = $"Error al {(IsEditing ? "actualizar" : "crear")} el empleado. Verifique los datos e intente nuevamente.";
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            errorMessage = "Error de conexión con el servidor. Verifique su conexión a internet.";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "La operación tardó demasiado tiempo. Intente nuevamente.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Error inesperado. Intente más tarde o contacte al administrador.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        if (IsEditing)
+        {
+            Navigation.NavigateTo($"/employees/{Id}");
+        }
+        else
+        {
+            Navigation.NavigateTo("/employees");
+        }
+    }
+}

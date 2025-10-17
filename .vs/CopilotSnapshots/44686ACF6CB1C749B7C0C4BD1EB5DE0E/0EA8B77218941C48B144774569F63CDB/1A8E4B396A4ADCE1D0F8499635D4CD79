@@ -1,0 +1,12 @@
+﻿{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=icaerickapp\\sqlexpress;Database=AdventureWorks2014;Integrated Security=True;TrustServerCertificate=True;"
+  }
+}

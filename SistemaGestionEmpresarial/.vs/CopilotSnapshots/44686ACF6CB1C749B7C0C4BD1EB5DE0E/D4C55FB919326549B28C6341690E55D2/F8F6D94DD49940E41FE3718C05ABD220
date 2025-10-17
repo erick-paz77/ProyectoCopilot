@@ -1,0 +1,540 @@
+﻿@page "/orders/{id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@using AdventureWorks.Enterprise.WebApp.Components.Shared
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    @if (isLoading)
+    {
+        <LoadingIndicator IsLoading="@isLoading" 
+                          Message="Cargando detalles de la orden..." 
+                          SubMessage="Obteniendo información completa de la orden"
+                          ShowPulse="true" 
+                          ShowDots="true"
+                          Color="LoadingIndicator.LoadingColor.Success" />
+    }
+    else if (order == null)
+    {
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="alert alert-danger text-center">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                    <h4>Orden no encontrada</h4>
+                    <p>No se encontró la orden solicitada. Puede que haya sido eliminada o no exista.</p>
+                    <button class="btn btn-success" @onclick="NavigateBack">
+                        <i class="fas fa-arrow-left"></i> Volver a la Lista
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row mb-4">
+            <div class="col">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="/orders" class="text-decoration-none">
+                                <i class="fas fa-chart-line"></i> Órdenes de Venta
+                            </a>
+                        </li>
+                        <li class="breadcrumb-item active">Orden #@order.SalesOrderId</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <!-- Header de la orden -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-receipt fa-2x me-3"></i>
+                            <div>
+                                <h4 class="mb-0">Orden de Venta #@order.SalesOrderId</h4>
+                                <small class="opacity-75">
+                                    <i class="fas fa-user me-1"></i>
+                                    Cliente: @(order.CustomerName ?? "Cliente no disponible") (ID: @order.CustomerId)
+                                    @if (!string.IsNullOrEmpty(order.CustomerAccountNumber) && order.CustomerAccountNumber != "N/A")
+                                    {
+                                        <span> | Cuenta: @order.CustomerAccountNumber</span>
+                                    }
+                                </small>
+                                @if (!string.IsNullOrEmpty(order.SalesPersonName) && order.SalesPersonName != "Sin asignar")
+                                {
+                                    <br />
+                                    <small class="opacity-75">
+                                        <i class="fas fa-user-tie me-1"></i>
+                                        Vendedor: @order.SalesPersonName
+                                        @if (order.SalesPersonId.HasValue)
+                                        {
+                                            <span> (ID: @order.SalesPersonId)</span>
+                                        }
+                                    </small>
+                                }
+                            </div>
+                            <div class="ms-auto">
+                                <span class="badge @GetStatusBadgeClass(order.Status) fs-6">
+                                    <i class="fas @GetStatusIcon(order.Status)"></i>
+                                    @GetStatusText(order.Status)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información de la orden -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle text-success"></i> Información de la Orden
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Información de fechas -->
+                            <div class="col-md-4 mb-4">
+                                <h6 class="text-success fw-bold mb-3">
+                                    <i class="fas fa-calendar-alt"></i> Información de Fechas
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">FECHA DE ORDEN</label>
+                                    <p class="mb-0 h6">
+                                        <i class="fas fa-calendar text-success me-2"></i>
+                                        @order.OrderDate.ToString("dd/MM/yyyy")
+                                        <small class="text-muted">(@CalculateDaysFromOrder() días desde la orden)</small>
+                                    </p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">FECHA DE ENTREGA</label>
+                                    <p class="mb-0">
+                                        <i class="fas fa-calendar-check text-info me-2"></i>
+                                        @order.DueDate.ToString("dd/MM/yyyy")
+                                        @if (order.DueDate < DateTime.Now && order.Status < 5)
+                                        {
+                                            <small class="text-danger d-block">
+                                                <i class="fas fa-exclamation-triangle"></i> Orden vencida
+                                            </small>
+                                        }
+                                        else if (order.DueDate >= DateTime.Now && order.Status < 5)
+                                        {
+                                            <small class="text-success d-block">
+                                                @CalculateDaysToDelivery() días para entrega
+                                            </small>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Información de participantes -->
+                            <div class="col-md-4 mb-4">
+                                <h6 class="text-success fw-bold mb-3">
+                                    <i class="fas fa-users"></i> Participantes
+                                </h6>
+              
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">CLIENTE</label>
+                                    <p class="mb-0">
+                                        <i class="fas fa-user text-primary me-2"></i>
+                                        <span class="fw-bold text-primary">@(order.CustomerName ?? "Cliente no disponible")</span>
+                                        <br />
+                                        <small class="text-muted">
+                                            ID: @order.CustomerId
+                                            @if (!string.IsNullOrEmpty(order.CustomerAccountNumber) && order.CustomerAccountNumber != "N/A")
+                                            {
+                                                <span> | Cuenta: @order.CustomerAccountNumber</span>
+                                            }
+                                        </small>
+                                    </p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">VENDEDOR</label>
+                                    <p class="mb-0">
+                                        @if (!string.IsNullOrEmpty(order.SalesPersonName) && order.SalesPersonName != "Sin asignar")
+                                        {
+                                            <i class="fas fa-user-tie text-info me-2"></i>
+                                            <span class="fw-bold text-info">@order.SalesPersonName</span>
+                                            @if (order.SalesPersonId.HasValue)
+                                            {
+                                                <br />
+                                                <small class="text-muted">ID: @order.SalesPersonId</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-user-slash text-muted me-2"></i>
+                                            <span class="text-muted">Sin vendedor asignado</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Información financiera -->
+                            <div class="col-md-4 mb-4">
+                                <h6 class="text-success fw-bold mb-3">
+                                    <i class="fas fa-dollar-sign"></i> Información Financiera
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">SUBTOTAL</label>
+                                    <p class="mb-0">
+                                        <i class="fas fa-calculator text-primary me-2"></i>
+                                        @order.SubTotal.ToString("C")
+                                    </p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">IMPUESTOS</label>
+                                    <p class="mb-0">
+                                        <i class="fas fa-percentage text-warning me-2"></i>
+                                        @order.TaxAmt.ToString("C")
+                                    </p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">ENVÍO</label>
+                                    <p class="mb-0">
+                                        <i class="fas fa-shipping-fast text-info me-2"></i>
+                                        @order.Freight.ToString("C")
+                                    </p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-muted small">TOTAL</label>
+                                    <p class="mb-0 h4 text-success">
+                                        <i class="fas fa-dollar-sign me-2"></i>
+                                        @(order.TotalDue?.ToString("C") ?? "N/A")
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Resumen rápido -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="bg-light rounded p-3">
+                                    <h6 class="text-success mb-3">
+                                        <i class="fas fa-chart-bar"></i> Resumen Rápido
+                                    </h6>
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <div class="border-end-custom">
+                                                <h5 class="text-success mb-0">@CalculateDaysFromOrder()</h5>
+                                                <small class="text-muted">Días desde orden</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end-custom">
+                                                <h5 class="text-info mb-0">@orderDetails.Count</h5>
+                                                <small class="text-muted">Productos</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end-custom">
+                                                <h5 class="text-warning mb-0">@orderDetails.Sum(d => d.OrderQty)</h5>
+                                                <small class="text-muted">Cantidad Total</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <h5 class="@(order.Status == 5 ? "text-success" : order.Status == 4 || order.Status == 6 ? "text-danger" : "text-warning") fw-bold">
+                                                @GetStatusText(order.Status)
+                                            </h5>
+                                            <small class="text-muted">Estado Actual</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detalles de la orden -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list text-success"></i> Detalles de la Orden
+                            <span class="badge bg-success ms-2">@orderDetails.Count productos</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (isLoadingDetails)
+                        {
+                            <div class="text-center py-3">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">Cargando detalles...</span>
+                                </div>
+                                <p class="mt-2">Cargando detalles de productos...</p>
+                            </div>
+                        }
+                        else if (orderDetails.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-success">
+                                        <tr>
+                                            <th><i class="fas fa-hashtag"></i> ID Detalle</th>
+                                            <th><i class="fas fa-box"></i> Producto</th>
+                                            <th><i class="fas fa-sort-numeric-up"></i> Cantidad</th>
+                                            <th><i class="fas fa-dollar-sign"></i> Precio Unitario</th>
+                                            <th><i class="fas fa-calculator"></i> Total Línea</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var detail in orderDetails)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <code>@detail.SalesOrderDetailId</code>
+                                                </td>
+                                                <td>
+                                                    <div class="product-info">
+                                                        <div class="fw-bold text-primary">
+                                                            @(detail.ProductName ?? "Producto no disponible")
+                                                        </div>
+                                                        <small class="text-muted">
+                                                            <i class="fas fa-barcode me-1"></i>
+                                                            ID: @detail.ProductId
+                                                            @if (!string.IsNullOrEmpty(detail.ProductNumber) && detail.ProductNumber != "N/A")
+                                                            {
+                                                                <span> | Código: @detail.ProductNumber</span>
+                                                            }
+                                                        </small>
+                                                        @if ((!string.IsNullOrEmpty(detail.ProductColor) && detail.ProductColor != "N/A") || 
+                                                             (!string.IsNullOrEmpty(detail.ProductSize) && detail.ProductSize != "N/A"))
+                                                        {
+                                                            <div class="product-attributes mt-1">
+                                                                @if (!string.IsNullOrEmpty(detail.ProductColor) && detail.ProductColor != "N/A")
+                                                                {
+                                                                    <span class="badge bg-info me-1">
+                                                                        <i class="fas fa-palette me-1"></i>@detail.ProductColor
+                                                                    </span>
+                                                                }
+                                                                @if (!string.IsNullOrEmpty(detail.ProductSize) && detail.ProductSize != "N/A")
+                                                                {
+                                                                    <span class="badge bg-secondary">
+                                                                        <i class="fas fa-ruler me-1"></i>@detail.ProductSize
+                                                                    </span>
+                                                                }
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="fw-bold text-center d-block">@detail.OrderQty</span>
+                                                    <small class="text-muted text-center d-block">unidades</small>
+                                                </td>
+                                                <td>
+                                                    <span class="text-success fw-bold">@detail.UnitPrice.ToString("C")</span>
+                                                </td>
+                                                <td>
+                                                    <span class="fw-bold text-success h6 mb-0">@(detail.LineTotal?.ToString("C") ?? "N/A")</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot class="table-light">
+                                        <tr>
+                                            <th colspan="4" class="text-end">Total General:</th>
+                                            <th class="text-success">
+                                                <i class="fas fa-dollar-sign"></i> 
+                                                @orderDetails.Where(d => d.LineTotal.HasValue).Sum(d => d.LineTotal.Value).ToString("C")
+                                            </th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info text-center">
+                                <i class="fas fa-info-circle fa-2x mb-2"></i>
+                                <h6>No hay detalles disponibles</h6>
+                                <p class="mb-0">Esta orden no tiene productos asociados.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Botones de acción -->
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="d-flex gap-2 justify-content-center flex-wrap">
+                            <button class="btn btn-outline-secondary" @onclick="NavigateBack">
+                                <i class="fas fa-arrow-left"></i> Volver a la Lista
+                            </button>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Esta es una vista de solo lectura de la orden de venta
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .border-end-custom {
+        border-right: 1px solid #dee2e6;
+    }
+    
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transformar: translateY(-2px);
+    }
+
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    .product-info {
+        min-width: 250px;
+    }
+
+    .product-info .fw-bold {
+        line-height: 1.2;
+        margin-bottom: 2px;
+    }
+
+    .product-attributes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+    }
+
+    .product-attributes .badge {
+        font-size: 0.7em;
+        padding: 2px 6px;
+    }
+
+    .table tbody tr:hover {
+        background-color: rgba(25, 135, 84, 0.05);
+    }
+
+    .table tbody tr:hover .product-info .fw-bold {
+        color: #198754 !important;
+    }
+</style>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    
+    private SalesOrderHeaderDto? order;
+    private List<SalesOrderDetailDto> orderDetails = new();
+    private bool isLoading = true;
+    private bool isLoadingDetails = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrder();
+    }
+
+    private async Task LoadOrder()
+    {
+        isLoading = true;
+        isLoadingDetails = true;
+        
+        try
+        {
+            // Cargar orden y detalles en paralelo
+            var orderTask = ApiService.GetSalesOrderAsync(Id);
+            var detailsTask = ApiService.GetSalesOrderDetailsAsync(Id);
+
+            await Task.WhenAll(orderTask, detailsTask);
+
+            order = await orderTask;
+            orderDetails = await detailsTask;
+        }
+        catch (Exception ex)
+        {
+            // Log error if needed
+            order = null;
+            orderDetails = new List<SalesOrderDetailDto>();
+        }
+        finally
+        {
+            isLoading = false;
+            isLoadingDetails = false;
+        }
+    }
+
+    private int CalculateDaysFromOrder()
+    {
+        if (order == null) return 0;
+        return (DateTime.Now - order.OrderDate).Days;
+    }
+
+    private int CalculateDaysToDelivery()
+    {
+        if (order == null) return 0;
+        var days = (order.DueDate - DateTime.Now).Days;
+        return days > 0 ? days : 0;
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/orders");
+    }
+
+    private string GetStatusBadgeClass(byte status)
+    {
+        return status switch
+        {
+            1 => "bg-secondary",    // In Process
+            2 => "bg-warning",      // Approved
+            3 => "bg-info",         // Backordered
+            4 => "bg-danger",       // Rejected
+            5 => "bg-success",      // Shipped
+            6 => "bg-dark",         // Cancelled
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetStatusIcon(byte status)
+    {
+        return status switch
+        {
+            1 => "fa-clock",           // In Process
+            2 => "fa-check",           // Approved
+            3 => "fa-pause",           // Backordered
+            4 => "fa-times",           // Rejected
+            5 => "fa-check-circle",    // Shipped
+            6 => "fa-ban",             // Cancelled
+            _ => "fa-question"
+        };
+    }
+
+    private string GetStatusText(byte status)
+    {
+        return status switch
+        {
+            1 => "En Proceso",
+            2 => "Aprobada",
+            3 => "Pendiente",
+            4 => "Rechazada",
+            5 => "Enviada",
+            6 => "Cancelada",
+            _ => "Desconocido"
+        };
+    }
+}

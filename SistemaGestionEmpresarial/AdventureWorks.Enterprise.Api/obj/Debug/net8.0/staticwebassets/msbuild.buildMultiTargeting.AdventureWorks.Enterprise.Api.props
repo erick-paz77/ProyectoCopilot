@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\build\AdventureWorks.Enterprise.Api.props" />
+</Project>

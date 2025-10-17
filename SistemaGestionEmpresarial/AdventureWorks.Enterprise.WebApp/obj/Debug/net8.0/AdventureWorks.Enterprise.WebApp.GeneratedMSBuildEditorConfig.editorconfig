@@ -1,0 +1,91 @@
+is_global = true
+build_property.TargetFramework = net8.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.RootNamespace = AdventureWorks.Enterprise.WebApp
+build_property.RootNamespace = AdventureWorks.Enterprise.WebApp
+build_property.ProjectDir = C:\Users\alex3\Downloads\SistemaGestionEmpresarial\SistemaGestionEmpresarial\AdventureWorks.Enterprise.WebApp\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 8.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = C:\Users\alex3\Downloads\SistemaGestionEmpresarial\SistemaGestionEmpresarial\AdventureWorks.Enterprise.WebApp
+build_property._RazorSourceGeneratorDebug = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/App.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/Counter.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb3VudGVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/EmployeesDetails.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFbXBsb3llZXNEZXRhaWxzLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/EmployeesForm.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFbXBsb3llZXNGb3JtLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/EmployeesList.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFbXBsb3llZXNMaXN0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/Error.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFcnJvci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/Home.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xIb21lLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/OrderDetails.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xPcmRlckRldGFpbHMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/OrdersList.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xPcmRlcnNMaXN0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/ProductList.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xQcm9kdWN0TGlzdC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Pages/Weather.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXZWF0aGVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Routes.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xSb3V0ZXMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Shared/ConfirmDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTaGFyZWRcQ29uZmlybURpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Shared/LoadingIndicator.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTaGFyZWRcTG9hZGluZ0luZGljYXRvci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Shared/ToastNotification.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTaGFyZWRcVG9hc3ROb3RpZmljYXRpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xfSW1wb3J0cy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Layout/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTWFpbkxheW91dC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-cv87caul10
+
+[C:/Users/alex3/Downloads/SistemaGestionEmpresarial/SistemaGestionEmpresarial/AdventureWorks.Enterprise.WebApp/Components/Layout/NavMenu.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYXlvdXRcTmF2TWVudS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-acvgry85wd

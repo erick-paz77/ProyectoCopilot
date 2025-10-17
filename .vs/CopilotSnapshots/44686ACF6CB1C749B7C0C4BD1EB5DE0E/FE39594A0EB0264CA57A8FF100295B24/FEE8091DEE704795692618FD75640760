@@ -1,0 +1,143 @@
+﻿using AdventureWorks.Enterprise.WebApp.Models;
+using System.Text.Json;
+using System.Text;
+
+namespace AdventureWorks.Enterprise.WebApp.Services
+{
+    public class ApiService
+    {
+        private readonly HttpClient _httpClient;
+        private readonly ILogger<ApiService> _logger;
+
+        public ApiService(HttpClient httpClient, ILogger<ApiService> logger)
+        {
+            _httpClient = httpClient;
+            _logger = logger;
+        }
+
+        // Employee CRUD operations
+        public async Task<List<EmployeeDto>> GetEmployeesAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("api/employees");
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<List<EmployeeDto>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<EmployeeDto>();
+                }
+                return new List<EmployeeDto>();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleados");
+                return new List<EmployeeDto>();
+            }
+        }
+
+        public async Task<EmployeeDto?> GetEmployeeAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"api/employees/{id}");
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<EmployeeDto>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleado");
+                return null;
+            }
+        }
+
+        public async Task<bool> CreateEmployeeAsync(EmployeeDto employee)
+        {
+            try
+            {
+                var json = JsonSerializer.Serialize(employee);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await _httpClient.PostAsync("api/employees", content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear empleado");
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateEmployeeAsync(int id, EmployeeDto employee)
+        {
+            try
+            {
+                var json = JsonSerializer.Serialize(employee);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                var response = await _httpClient.PutAsync($"api/employees/{id}", content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar empleado");
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteEmployeeAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/employees/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar empleado");
+                return false;
+            }
+        }
+
+        // Product CRUD operations
+        public async Task<List<ProductDto>> GetProductsAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("api/products");
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<List<ProductDto>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<ProductDto>();
+                }
+                return new List<ProductDto>();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener productos");
+                return new List<ProductDto>();
+            }
+        }
+
+        // Orders CRUD operations
+        public async Task<List<SalesOrderHeaderDto>> GetOrdersAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("api/orders");
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<List<SalesOrderHeaderDto>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<SalesOrderHeaderDto>();
+                }
+                return new List<SalesOrderHeaderDto>();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener órdenes");
+                return new List<SalesOrderHeaderDto>();
+            }
+        }
+    }
+}

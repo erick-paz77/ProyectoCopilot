@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "sjyfCnXn1+p73JvW5qB+BMYM9J/+PwUYhGU7H1nSqWk=",
+  "Source": "AdventureWorks.Enterprise.Api",
+  "BasePath": "_content/AdventureWorks.Enterprise.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

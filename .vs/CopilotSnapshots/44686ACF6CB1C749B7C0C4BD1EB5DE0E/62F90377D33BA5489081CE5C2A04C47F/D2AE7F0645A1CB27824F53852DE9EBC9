@@ -1,0 +1,227 @@
+﻿using AdventureWorks.Enterprise.Api.Data;
+using AdventureWorks.Enterprise.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AdventureWorks.Enterprise.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ProductsController : ControllerBase
+    {
+        private readonly AdventureWorksDbContext _context;
+        private readonly ILogger<ProductsController> _logger;
+
+        public ProductsController(AdventureWorksDbContext context, ILogger<ProductsController> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        // CRUD para productos
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts()
+        {
+            try
+            {
+                var products = await _context.Products
+                    .Select(p => new ProductDto
+                    {
+                        ProductId = p.ProductId,
+                        Name = p.Name,
+                        ProductNumber = p.ProductNumber,
+                        ListPrice = p.ListPrice,
+                        StandardCost = p.StandardCost,
+                        DaysToManufacture = p.DaysToManufacture,
+                        ProductSubcategoryId = p.ProductSubcategoryId,
+                        SellStartDate = p.SellStartDate
+                    }).ToListAsync();
+                return Ok(products);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener productos");
+                return StatusCode(500, "Ocurrió un error al obtener los productos. Intente más tarde.");
+            }
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ProductDto>> GetProduct(int id)
+        {
+            try
+            {
+                var product = await _context.Products.FindAsync(id);
+                if (product == null)
+                    return NotFound("Producto no encontrado.");
+                var dto = new ProductDto
+                {
+                    ProductId = product.ProductId,
+                    Name = product.Name,
+                    ProductNumber = product.ProductNumber,
+                    ListPrice = product.ListPrice,
+                    StandardCost = product.StandardCost,
+                    DaysToManufacture = product.DaysToManufacture,
+                    ProductSubcategoryId = product.ProductSubcategoryId,
+                    SellStartDate = product.SellStartDate
+                };
+                return Ok(dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener producto");
+                return StatusCode(500, "Ocurrió un error al obtener el producto. Intente más tarde.");
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<ProductDto>> CreateProduct(ProductDto dto)
+        {
+            try
+            {
+                var product = new Product
+                {
+                    Name = dto.Name,
+                    ProductNumber = dto.ProductNumber,
+                    ListPrice = dto.ListPrice,
+                    StandardCost = dto.StandardCost,
+                    DaysToManufacture = dto.DaysToManufacture,
+                    ProductSubcategoryId = dto.ProductSubcategoryId,
+                    SellStartDate = dto.SellStartDate,
+                    MakeFlag = true,
+                    FinishedGoodsFlag = true,
+                    SafetyStockLevel = 1,
+                    ReorderPoint = 1,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.Products.Add(product);
+                await _context.SaveChangesAsync();
+                dto.ProductId = product.ProductId;
+                return CreatedAtAction(nameof(GetProduct), new { id = product.ProductId }, dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear producto");
+                return StatusCode(500, "Ocurrió un error al crear el producto. Intente más tarde.");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateProduct(int id, ProductDto dto)
+        {
+            if (id != dto.ProductId)
+                return BadRequest("El ID no coincide.");
+            try
+            {
+                var product = await _context.Products.FindAsync(id);
+                if (product == null)
+                    return NotFound("Producto no encontrado.");
+                product.Name = dto.Name;
+                product.ProductNumber = dto.ProductNumber;
+                product.ListPrice = dto.ListPrice;
+                product.StandardCost = dto.StandardCost;
+                product.DaysToManufacture = dto.DaysToManufacture;
+                product.ProductSubcategoryId = dto.ProductSubcategoryId;
+                product.SellStartDate = dto.SellStartDate;
+                product.ModifiedDate = DateTime.Now;
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar producto");
+                return StatusCode(500, "Ocurrió un error al actualizar el producto. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteProduct(int id)
+        {
+            try
+            {
+                var product = await _context.Products.FindAsync(id);
+                if (product == null)
+                    return NotFound("Producto no encontrado.");
+                _context.Products.Remove(product);
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar producto");
+                return StatusCode(500, "Ocurrió un error al eliminar el producto. Intente más tarde.");
+            }
+        }
+
+        // CRUD para inventario
+        [HttpGet("inventory")]
+        public async Task<ActionResult<IEnumerable<ProductInventoryDto>>> GetInventories()
+        {
+            try
+            {
+                var inventories = await _context.ProductInventories
+                    .Select(i => new ProductInventoryDto
+                    {
+                        ProductId = i.ProductId,
+                        LocationId = i.LocationId,
+                        Shelf = i.Shelf,
+                        Bin = i.Bin,
+                        Quantity = i.Quantity
+                    }).ToListAsync();
+                return Ok(inventories);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener inventario");
+                return StatusCode(500, "Ocurrió un error al obtener el inventario. Intente más tarde.");
+            }
+        }
+
+        [HttpPost("inventory")]
+        public async Task<ActionResult<ProductInventoryDto>> CreateInventory(ProductInventoryDto dto)
+        {
+            try
+            {
+                var inventory = new ProductInventory
+                {
+                    ProductId = dto.ProductId,
+                    LocationId = dto.LocationId,
+                    Shelf = dto.Shelf,
+                    Bin = dto.Bin,
+                    Quantity = dto.Quantity,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now
+                };
+                _context.ProductInventories.Add(inventory);
+                await _context.SaveChangesAsync();
+                return CreatedAtAction(nameof(GetInventories), new { }, dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear inventario");
+                return StatusCode(500, "Ocurrió un error al crear el inventario. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("inventory/{productId}/{locationId}")]
+        public async Task<IActionResult> DeleteInventory(int productId, short locationId)
+        {
+            try
+            {
+                var inventory = await _context.ProductInventories
+                    .FirstOrDefaultAsync(i => i.ProductId == productId && i.LocationId == locationId);
+                if (inventory == null)
+                    return NotFound("Inventario no encontrado.");
+                _context.ProductInventories.Remove(inventory);
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar inventario");
+                return StatusCode(500, "Ocurrió un error al eliminar el inventario. Intente más tarde.");
+            }
+        }
+    }
+}

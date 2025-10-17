@@ -1,0 +1,155 @@
+﻿using AdventureWorks.Enterprise.Api.Data;
+using AdventureWorks.Enterprise.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AdventureWorks.Enterprise.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class EmployeesController : ControllerBase
+    {
+        private readonly AdventureWorksDbContext _context;
+        private readonly ILogger<EmployeesController> _logger;
+
+        public EmployeesController(AdventureWorksDbContext context, ILogger<EmployeesController> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<EmployeeDto>>> GetEmployees()
+        {
+            try
+            {
+                var employees = await _context.Employees
+                    .Select(e => new EmployeeDto
+                    {
+                        BusinessEntityId = e.BusinessEntityId,
+                        NationalIdNumber = e.NationalIdNumber,
+                        JobTitle = e.JobTitle,
+                        BirthDate = e.BirthDate,
+                        Gender = e.Gender,
+                        HireDate = e.HireDate,
+                        CurrentFlag = e.CurrentFlag
+                    }).ToListAsync();
+                return Ok(employees);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleados");
+                return StatusCode(500, "Ocurrió un error al obtener los empleados. Intente más tarde.");
+            }
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<EmployeeDto>> GetEmployee(int id)
+        {
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+                var dto = new EmployeeDto
+                {
+                    BusinessEntityId = employee.BusinessEntityId,
+                    NationalIdNumber = employee.NationalIdNumber,
+                    JobTitle = employee.JobTitle,
+                    BirthDate = employee.BirthDate,
+                    Gender = employee.Gender,
+                    HireDate = employee.HireDate,
+                    CurrentFlag = employee.CurrentFlag
+                };
+                return Ok(dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener empleado");
+                return StatusCode(500, "Ocurrió un error al obtener el empleado. Intente más tarde.");
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<EmployeeDto>> CreateEmployee(EmployeeDto dto)
+        {
+            try
+            {
+                var employee = new Employee
+                {
+                    BusinessEntityId = dto.BusinessEntityId,
+                    NationalIdNumber = dto.NationalIdNumber,
+                    JobTitle = dto.JobTitle,
+                    BirthDate = dto.BirthDate,
+                    Gender = dto.Gender,
+                    HireDate = dto.HireDate,
+                    CurrentFlag = dto.CurrentFlag,
+                    MaritalStatus = "S",
+                    SalariedFlag = true,
+                    VacationHours = 0,
+                    SickLeaveHours = 0,
+                    RowGuid = Guid.NewGuid(),
+                    ModifiedDate = DateTime.Now,
+                    LoginId = "",
+                    OrganizationNode = null,
+                    OrganizationLevel = null
+                };
+                _context.Employees.Add(employee);
+                await _context.SaveChangesAsync();
+                return CreatedAtAction(nameof(GetEmployee), new { id = employee.BusinessEntityId }, dto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al crear empleado");
+                return StatusCode(500, "Ocurrió un error al crear el empleado. Intente más tarde.");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateEmployee(int id, EmployeeDto dto)
+        {
+            if (id != dto.BusinessEntityId)
+                return BadRequest("El ID no coincide.");
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+                employee.NationalIdNumber = dto.NationalIdNumber;
+                employee.JobTitle = dto.JobTitle;
+                employee.BirthDate = dto.BirthDate;
+                employee.Gender = dto.Gender;
+                employee.HireDate = dto.HireDate;
+                employee.CurrentFlag = dto.CurrentFlag;
+                employee.ModifiedDate = DateTime.Now;
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al actualizar empleado");
+                return StatusCode(500, "Ocurrió un error al actualizar el empleado. Intente más tarde.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteEmployee(int id)
+        {
+            try
+            {
+                var employee = await _context.Employees.FindAsync(id);
+                if (employee == null)
+                    return NotFound("Empleado no encontrado.");
+                _context.Employees.Remove(employee);
+                await _context.SaveChangesAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al eliminar empleado");
+                return StatusCode(500, "Ocurrió un error al eliminar el empleado. Intente más tarde.");
+            }
+        }
+    }
+}

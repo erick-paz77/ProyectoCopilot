@@ -1,0 +1,76 @@
+/* Estilos optimizados para OrdersList.razor */
+
+.order-card {
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    border: none;
+}
+
+.order-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+}
+
+.card-header {
+    border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.btn {
+    border-radius: 0.375rem;
+}
+
+.badge {
+    font-size: 0.8em;
+}
+
+.card.bg-success, .card.bg-info, .card.bg-warning, .card.bg-primary {
+    border: none;
+    transition: transform 0.2s ease-in-out;
+}
+
+.card.bg-success:hover, .card.bg-info:hover, .card.bg-warning:hover, .card.bg-primary:hover {
+    transform: scale(1.05);
+}
+
+.input-group .btn {
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.pagination .page-link {
+    border-color: #198754;
+    color: #198754;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+.pagination .page-link:hover {
+    background-color: #f8f9fa;
+    border-color: #198754;
+    color: #198754;
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .pagination {
+        font-size: 0.8rem;
+    }
+    
+    .card-body {
+        padding: 1rem 0.75rem;
+    }
+    
+    .display-4 {
+        font-size: 2rem;
+    }
+}

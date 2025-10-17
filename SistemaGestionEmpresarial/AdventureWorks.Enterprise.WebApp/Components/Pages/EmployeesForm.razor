@@ -1,0 +1,432 @@
+@page "/employees/create"
+@page "/employees/edit/{id:int}"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@using AdventureWorks.Enterprise.WebApp.Components.Shared
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="/employees" class="text-decoration-none">
+                            <i class="fas fa-users"></i> Empleados
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active">
+                        @(IsEditing ? "Editar Empleado" : "Nuevo Empleado")
+                    </li>
+                </ol>
+            </nav>
+            <h1 class="display-5 text-primary">
+                <i class="fas @(IsEditing ? "fa-edit" : "fa-user-plus")"></i>
+                @(IsEditing ? "Editar Empleado" : "Nuevo Empleado")
+            </h1>
+        </div>
+    </div>
+
+    @if (isLoading && IsEditing)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando datos del empleado...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-form"></i> Formulario de Empleado
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>Error:</strong> @errorMessage
+                                <button type="button" class="btn-close" aria-label="Close" @onclick="() => errorMessage = string.Empty"></button>
+                            </div>
+                        }
+
+                        <EditForm Model="employeeModel" OnValidSubmit="HandleSubmit">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="row">
+                                @if (!IsEditing)
+                                {
+                                    <!-- Campos de nombre para crear -->
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Nombre *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="firstName" 
+                                                   placeholder="Ingrese el nombre" />
+                                        @if (string.IsNullOrWhiteSpace(firstName))
+                                        {
+                                            <div class="text-danger small">El nombre es obligatorio</div>
+                                        }
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Segundo Nombre
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="middleName" 
+                                                   placeholder="Segundo nombre (opcional)" />
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Apellido *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="lastName" 
+                                                   placeholder="Ingrese el apellido" />
+                                        @if (string.IsNullOrWhiteSpace(lastName))
+                                        {
+                                            <div class="text-danger small">El apellido es obligatorio</div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <!-- Campo nombre completo para editar -->
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">
+                                            <i class="fas fa-user"></i> Nombre Completo *
+                                        </label>
+                                        <InputText class="form-control" @bind-Value="employeeModel.FullName" 
+                                                   placeholder="Ingrese el nombre completo" />
+                                        <ValidationMessage For="@(() => employeeModel.FullName)" class="text-danger small" />
+                                    </div>
+                                }
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-id-card"></i> ID Nacional *
+                                    </label>
+                                    <InputText class="form-control" @bind-Value="employeeModel.NationalIdNumber" 
+                                               placeholder="Ingrese el ID nacional" />
+                                    <ValidationMessage For="@(() => employeeModel.NationalIdNumber)" class="text-danger small" />
+                                </div>
+
+                                <!-- Departamento primero -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-building"></i> Departamento *
+                                    </label>
+                                    @if (departments.Any())
+                                    {
+                                        <InputSelect class="form-select" @bind-Value="employeeModel.DepartmentId">
+                                            <option value="">Seleccione un departamento</option>
+                                            @foreach (var group in departments.GroupBy(d => d.GroupName))
+                                            {
+                                                <optgroup label="@group.Key">
+                                                    @foreach (var dept in group)
+                                                    {
+                                                        <option value="@dept.DepartmentId">@dept.Name</option>
+                                                    }
+                                                </optgroup>
+                                            }
+                                        </InputSelect>
+                                    }
+                                    else
+                                    {
+                                        <div class="form-control bg-light">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando departamentos...
+                                        </div>
+                                    }
+                                    @if (!employeeModel.DepartmentId.HasValue)
+                                    {
+                                        <div class="text-danger small">Debe seleccionar un departamento</div>
+                                    }
+                                </div>
+
+                                <!-- Puesto después del departamento -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-briefcase"></i> Puesto de Trabajo *
+                                    </label>
+                                    <InputText class="form-control" @bind-Value="employeeModel.JobTitle" 
+                                               placeholder="Ingrese el puesto de trabajo" />
+                                    <ValidationMessage For="@(() => employeeModel.JobTitle)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-birthday-cake"></i> Fecha de Nacimiento *
+                                    </label>
+                                    <InputDate class="form-control" @bind-Value="employeeModel.BirthDate" />
+                                    <ValidationMessage For="@(() => employeeModel.BirthDate)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-venus-mars"></i> Género *
+                                    </label>
+                                    <InputSelect class="form-select" @bind-Value="employeeModel.Gender">
+                                        <option value="">Seleccione género</option>
+                                        <option value="M">Masculino</option>
+                                        <option value="F">Femenino</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => employeeModel.Gender)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-calendar-alt"></i> Fecha de Contratación *
+                                    </label>
+                                    <InputDate class="form-control" @bind-Value="employeeModel.HireDate" />
+                                    <ValidationMessage For="@(() => employeeModel.HireDate)" class="text-danger small" />
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-check mt-4">
+                                        <InputCheckbox class="form-check-input" @bind-Value="employeeModel.CurrentFlag" 
+                                                       id="currentFlag" />
+                                        <label class="form-check-label fw-bold" for="currentFlag">
+                                            <i class="fas fa-toggle-on"></i> Empleado Activo
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-4">
+                                <div class="col">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <button type="button" class="btn btn-secondary" @onclick="NavigateBack">
+                                            <i class="fas fa-times"></i> Cancelar
+                                        </button>
+                                        <button type="submit" class="btn btn-primary" disabled="@(isSubmitting || !IsFormValid())">
+                                            @if (isSubmitting)
+                                            {
+                                                <span class="spinner-border spinner-border-sm me-2" role="status">
+                                                    <span class="visually-hidden">Guardando...</span>
+                                                </span>
+                                            }
+                                            <i class="fas fa-save"></i> 
+                                            @(IsEditing ? "Actualizar" : "Crear") Empleado
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Componente Toast -->
+<ToastNotification @ref="toastRef" />
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private EmployeeDto employeeModel = new()
+    {
+        BirthDate = DateTime.Today.AddYears(-25),
+        HireDate = DateTime.Today,
+        CurrentFlag = true
+    };
+
+    private List<DepartmentDto> departments = new();
+    private string firstName = string.Empty;
+    private string middleName = string.Empty;
+    private string lastName = string.Empty;
+    private string errorMessage = string.Empty;
+    private ToastNotification? toastRef;
+
+    private bool IsEditing => Id.HasValue && Id > 0;
+    private bool isLoading = false;
+    private bool isSubmitting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Cargar departamentos siempre
+        await LoadDepartments();
+        
+        if (IsEditing)
+        {
+            await LoadEmployee();
+        }
+    }
+
+    private async Task LoadDepartments()
+    {
+        try
+        {
+            departments = await ApiService.GetDepartmentsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Error al cargar departamentos. Intente recargar la página.";
+        }
+    }
+
+    private async Task LoadEmployee()
+    {
+        isLoading = true;
+        var employee = await ApiService.GetEmployeeAsync(Id!.Value);
+        if (employee != null)
+        {
+            employeeModel = employee;
+            // Separar el nombre completo para edición
+            if (!string.IsNullOrEmpty(employee.FullName))
+            {
+                var nameParts = employee.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (nameParts.Length >= 1) firstName = nameParts[0];
+                if (nameParts.Length >= 2) lastName = nameParts[^1];
+                if (nameParts.Length > 2) middleName = string.Join(" ", nameParts[1..^1]);
+            }
+        }
+        else
+        {
+            errorMessage = "No se encontró el empleado solicitado.";
+            await Task.Delay(3000);
+            Navigation.NavigateTo("/employees");
+        }
+        isLoading = false;
+    }
+
+    private bool IsFormValid()
+    {
+        if (IsEditing)
+        {
+            return !string.IsNullOrWhiteSpace(employeeModel.FullName) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.NationalIdNumber) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.JobTitle) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.Gender) &&
+                   employeeModel.DepartmentId.HasValue;
+        }
+        else
+        {
+            return !string.IsNullOrWhiteSpace(firstName) &&
+                   !string.IsNullOrWhiteSpace(lastName) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.NationalIdNumber) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.JobTitle) &&
+                   !string.IsNullOrWhiteSpace(employeeModel.Gender) &&
+                   employeeModel.DepartmentId.HasValue;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            // Para nuevos empleados, construir el nombre completo
+            if (!IsEditing)
+            {
+                var fullNameParts = new List<string> { firstName.Trim() };
+                if (!string.IsNullOrWhiteSpace(middleName))
+                    fullNameParts.Add(middleName.Trim());
+                fullNameParts.Add(lastName.Trim());
+                
+                employeeModel.FullName = string.Join(" ", fullNameParts);
+            }
+
+            bool success = false;
+            string successMessage = "";
+
+            if (IsEditing)
+            {
+                success = await ApiService.UpdateEmployeeAsync(Id!.Value, employeeModel);
+                successMessage = $"¡Empleado {employeeModel.FullName} actualizado correctamente!\n\nTodos los cambios han sido guardados exitosamente en el sistema.";
+            }
+            else
+            {
+                success = await ApiService.CreateEmployeeAsync(employeeModel);
+                successMessage = $"¡Empleado {employeeModel.FullName} creado correctamente!\n\nSe ha agregado exitosamente al sistema con el departamento {employeeModel.DepartmentName}.";
+            }
+
+            if (success)
+            {
+                // Solo mostrar toast para confirmaciones de éxito
+                await ShowSuccessToast(successMessage);
+                await Task.Delay(2000); // Esperar un poco para que se vea el toast
+                Navigation.NavigateTo("/employees");
+            }
+            else
+            {
+                // Error genérico - mostrar solo en formulario
+                errorMessage = $"Error al {(IsEditing ? "actualizar" : "crear")} el empleado. Verifique los datos e intente nuevamente.";
+            }
+        }
+        catch (ArgumentException argEx)
+        {
+            // Errores de validación - mostrar solo en formulario
+            errorMessage = ExtractErrorMessage(argEx.Message);
+        }
+        catch (InvalidOperationException invEx)
+        {
+            // Errores de operación - mostrar solo en formulario
+            errorMessage = ExtractErrorMessage(invEx.Message);
+        }
+        catch (HttpRequestException httpEx)
+        {
+            // Errores de conexión - mostrar solo en formulario
+            errorMessage = "Error de conexión con el servidor. Verifique su conexión a internet y vuelva a intentar.";
+        }
+        catch (TaskCanceledException)
+        {
+            // Errores de timeout - mostrar solo en formulario
+            errorMessage = "La operación tardó demasiado tiempo. Verifique su conexión e intente nuevamente.";
+        }
+        catch (Exception ex)
+        {
+            // Errores generales - mostrar solo en formulario
+            errorMessage = "Error inesperado. Si el problema persiste, contacte al administrador del sistema.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private string ExtractErrorMessage(string fullMessage)
+    {
+        // Extraer solo el mensaje útil, removiendo prefijos técnicos
+        if (fullMessage.Contains(":"))
+        {
+            var parts = fullMessage.Split(':', 2);
+            return parts.Length > 1 ? parts[1].Trim() : fullMessage;
+        }
+        return fullMessage;
+    }
+
+    private async Task ShowSuccessToast(string message)
+    {
+        if (toastRef != null)
+        {
+            toastRef.Message = message;
+            toastRef.Type = ToastNotification.ToastType.Success;
+            await toastRef.ShowAsync();
+        }
+    }
+
+    private void NavigateBack()
+    {
+        if (IsEditing)
+        {
+            Navigation.NavigateTo($"/employees/{Id}");
+        }
+        else
+        {
+            Navigation.NavigateTo("/employees");
+        }
+    }
+}}

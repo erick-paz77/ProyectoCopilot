@@ -1,0 +1,329 @@
+@page "/employees"
+@using AdventureWorks.Enterprise.WebApp.Models
+@using AdventureWorks.Enterprise.WebApp.Services
+@using AdventureWorks.Enterprise.WebApp.Components.Shared
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-4 text-primary">
+                <i class="fas fa-users"></i> Portal de Recursos Humanos
+            </h1>
+            <p class="lead text-muted">Gestión de empleados de AdventureWorks</p>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Buscar empleados..." @bind="searchTerm" @onkeyup="FilterEmployees" />
+                @if (!string.IsNullOrEmpty(searchTerm))
+                {
+                    <button class="btn btn-outline-secondary" type="button" @onclick="ClearSearch">
+                        <i class="fas fa-times"></i>
+                    </button>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(searchTerm) && filteredEmployees.Any())
+            {
+                <small class="text-muted mt-1 d-block">
+                    <i class="fas fa-filter"></i> 
+                    Se encontraron @filteredEmployees.Count de @employees.Count empleados
+                </small>
+            }
+        </div>
+        <div class="col-md-6 text-end">
+            <button class="btn btn-success btn-lg shadow-sm" @onclick="NavigateToCreate">
+                <i class="fas fa-plus-circle"></i> Nuevo Empleado
+            </button>
+           @*  <button class="btn btn-outline-primary ms-2" @onclick="RefreshEmployees" disabled="@isLoading">
+                @if (isRefreshing)
+                {
+                    <i class="fas fa-spinner fa-spin"></i>
+                }
+                else
+                {
+                    <i class="fas fa-sync-alt"></i>
+                }
+                Actualizar
+            </button> *@
+        </div>
+    </div>
+
+    <!-- Indicador de carga personalizado -->
+    <LoadingIndicator IsLoading="@isLoading" 
+                      Message="Cargando empleados..." 
+                      SubMessage="Obteniendo información desde la base de datos"
+                      ShowPulse="true" 
+                      ShowDots="true"
+                      Color="LoadingIndicator.LoadingColor.Primary" />
+
+    @if (!isLoading)
+    {
+        @if (filteredEmployees.Any())
+        {
+            <!-- Estadísticas rápidas -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@employees.Count</h3>
+                            <small>Total Empleados</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@employees.Count(e => e.CurrentFlag)</h3>
+                            <small>Empleados Activos</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@employees.Where(e => !string.IsNullOrEmpty(e.DepartmentName)).Select(e => e.DepartmentName).Distinct().Count()</h3>
+                            <small>Departamentos</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-0">@employees.Count(e => !e.CurrentFlag)</h3>
+                            <small>Empleados Inactivos</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista de empleados -->
+            <div class="row">
+                @foreach (var employee in filteredEmployees)
+                {
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card h-100 shadow-sm employee-card">
+                            <div class="card-header bg-primary text-white">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-user"></i> @employee.FullName
+                                    </h5>
+                                    <span class="badge @(employee.CurrentFlag ? "bg-success" : "bg-secondary")">
+                                        <i class="fas @(employee.CurrentFlag ? "fa-check-circle" : "fa-times-circle")"></i>
+                                        @(employee.CurrentFlag ? "Activo" : "Inactivo")
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-building text-primary"></i> Departamento:</strong>
+                                    <br />
+                                    <span class="text-muted">@(employee.DepartmentName ?? "Sin asignar")</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-briefcase text-success"></i> Puesto:</strong>
+                                    <br />
+                                    <span class="text-muted">@employee.JobTitle</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-calendar-alt text-info"></i> Contratación:</strong>
+                                    <br />
+                                    <span class="text-muted">@employee.HireDate.ToString("dd/MM/yyyy")</span>
+                                    <small class="d-block text-muted">
+                                        @CalculateYearsInCompany(employee.HireDate) años en la empresa
+                                    </small>
+                                </div>
+                                <div class="mb-3">
+                                    <strong><i class="fas fa-id-card text-secondary"></i> ID Nacional:</strong>
+                                    <br />
+                                    <code class="text-muted">@employee.NationalIdNumber</code>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-light">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-primary btn-sm flex-fill" @onclick="() => NavigateToDetails(employee.BusinessEntityId)">
+                                        <i class="fas fa-eye"></i> Ver Detalles
+                                    </button>
+                         @*            <button class="btn btn-outline-warning btn-sm" @onclick="() => NavigateToEdit(employee.BusinessEntityId)">
+                                        <i class="fas fa-edit"></i>
+                                    </button> *@
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (filteredEmployees.Count != employees.Count)
+            {
+                <div class="alert alert-info text-center mt-4">
+                    <i class="fas fa-filter"></i>
+                    Mostrando @filteredEmployees.Count de @employees.Count empleados
+                    <button class="btn btn-sm btn-outline-primary ms-2" @onclick="ClearSearch">
+                        <i class="fas fa-times"></i> Limpiar filtro
+                    </button>
+                </div>
+            }
+        }
+        else if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <div class="alert alert-warning text-center">
+                <i class="fas fa-search fa-2x mb-3"></i>
+                <h4>No se encontraron resultados</h4>
+                <p>No hay empleados que coincidan con "<strong>@searchTerm</strong>".</p>
+                <button class="btn btn-primary" @onclick="ClearSearch">
+                    <i class="fas fa-times"></i> Limpiar búsqueda
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-users fa-2x mb-3"></i>
+                <h4>No hay empleados registrados</h4>
+                <p>Comience agregando el primer empleado al sistema.</p>
+                <button class="btn btn-success btn-lg" @onclick="NavigateToCreate">
+                    <i class="fas fa-plus-circle"></i> Crear Primer Empleado
+                </button>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .employee-card {
+        transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        border: none;
+    }
+
+    .employee-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    }
+
+    .card-header {
+        border-radius: 0.375rem 0.375rem 0 0;
+    }
+
+    .btn {
+        border-radius: 0.375rem;
+    }
+
+    .badge {
+        font-size: 0.8em;
+    }
+
+    .card.bg-primary, .card.bg-success, .card.bg-info, .card.bg-warning {
+        border: none;
+        transition: transform 0.2s ease-in-out;
+    }
+
+    .card.bg-primary:hover, .card.bg-success:hover, .card.bg-info:hover, .card.bg-warning:hover {
+        transform: scale(1.05);
+    }
+
+    .input-group .btn {
+        border-radius: 0 0.375rem 0.375rem 0;
+    }
+</style>
+
+@code {
+    private List<EmployeeDto> employees = new();
+    private List<EmployeeDto> filteredEmployees = new();
+    private string searchTerm = string.Empty;
+    private bool isLoading = true;
+    private bool isRefreshing = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployees();
+    }
+
+    private async Task LoadEmployees()
+    {
+        isLoading = true;
+        try
+        {
+            employees = await ApiService.GetEmployeesAsync();
+            filteredEmployees = employees;
+        }
+        catch (Exception)
+        {
+            employees = new List<EmployeeDto>();
+            filteredEmployees = new List<EmployeeDto>();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshEmployees()
+    {
+        isRefreshing = true;
+        try
+        {
+            employees = await ApiService.GetEmployeesAsync();
+            FilterEmployees(); // Mantener el filtro actual
+        }
+        catch (Exception)
+        {
+            // Manejar error silenciosamente o mostrar notificación
+        }
+        finally
+        {
+            isRefreshing = false;
+        }
+    }
+
+    private void FilterEmployees()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredEmployees = employees;
+        }
+        else
+        {
+            filteredEmployees = employees.Where(e =>
+                e.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                e.JobTitle.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                e.NationalIdNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                (e.DepartmentName?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false)
+            ).ToList();
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = string.Empty;
+        filteredEmployees = employees;
+    }
+
+    private int CalculateYearsInCompany(DateTime hireDate)
+    {
+        var years = DateTime.Now.Year - hireDate.Year;
+        if (DateTime.Now.DayOfYear < hireDate.DayOfYear)
+            years--;
+        return years > 0 ? years : 0;
+    }
+
+    private void NavigateToDetails(int id)
+    {
+        Navigation.NavigateTo($"/employees/{id}");
+    }
+
+    private void NavigateToEdit(int id)
+    {
+        Navigation.NavigateTo($"/employees/edit/{id}");
+    }
+
+    private void NavigateToCreate()
+    {
+        Navigation.NavigateTo("/employees/create");
+    }
+}

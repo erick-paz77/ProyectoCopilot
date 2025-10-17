@@ -1,0 +1,179 @@
+@inject IJSRuntime JSRuntime
+
+@if (IsVisible)
+{
+    <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
+    <div class="modal fade show" style="display: block; z-index: 1050;" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg border-0 confirm-modal">
+                <div class="modal-header border-0 pb-0">
+                    <div class="d-flex align-items-center">
+                        <div class="modal-icon me-3">
+                            <i class="@GetIconClass() fa-2x @GetIconColorClass()"></i>
+                        </div>
+                        <h5 class="modal-title mb-0">@Title</h5>
+                    </div>
+                    <button type="button" class="btn-close" @onclick="OnCancel"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <div class="ms-5">
+                        @if (EmployeeName != null)
+                        {
+                            <div class="employee-info mb-3">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-user-circle fa-lg text-primary me-2"></i>
+                                    <strong>@EmployeeName</strong>
+                                </div>
+                                @if (EmployeeInfo != null)
+                                {
+                                    <small class="text-muted ms-4">@EmployeeInfo</small>
+                                }
+                            </div>
+                        }
+                        <p class="text-muted mb-0">@Message</p>
+                        @if (Type == ConfirmationType.Delete)
+                        {
+                            <div class="alert alert-warning mt-3 mb-0 d-flex align-items-center">
+                                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                <small><strong>Nota:</strong> Esta acción marcará al empleado como inactivo en el sistema.</small>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" @onclick="OnCancel">
+                        <i class="fas fa-times me-1"></i> Cancelar
+                    </button>
+                    <button type="button" class="btn @GetButtonClass()" @onclick="OnConfirm">
+                        <i class="@GetButtonIconClass() me-1"></i> @GetButtonText()
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .modal-backdrop {
+        background-color: rgba(0, 0, 0, 0.3);
+    }
+    
+    .confirm-modal {
+        border-radius: 15px;
+        animation: fadeInScale 0.3s ease-out;
+    }
+    
+    .modal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+    
+    .employee-info {
+        background-color: #f8f9fa;
+        padding: 12px;
+        border-radius: 8px;
+        border-left: 4px solid #007bff;
+    }
+</style>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Confirmar Acción";
+    [Parameter] public string Message { get; set; } = "";
+    [Parameter] public string? EmployeeName { get; set; }
+    [Parameter] public string? EmployeeInfo { get; set; }
+    [Parameter] public ConfirmationType Type { get; set; } = ConfirmationType.Delete;
+    
+    public bool IsVisible { get; private set; }
+    
+    private TaskCompletionSource<bool>? _tcs;
+
+    public async Task<bool> ShowAsync()
+    {
+        IsVisible = true;
+        StateHasChanged();
+        
+        _tcs = new TaskCompletionSource<bool>();
+        return await _tcs.Task;
+    }
+
+    private void OnConfirm()
+    {
+        IsVisible = false;
+        StateHasChanged();
+        _tcs?.SetResult(true);
+    }
+
+    private void OnCancel()
+    {
+        IsVisible = false;
+        StateHasChanged();
+        _tcs?.SetResult(false);
+    }
+
+    private string GetIconClass()
+    {
+        return Type switch
+        {
+            ConfirmationType.Delete => "fas fa-trash-alt",
+            ConfirmationType.Warning => "fas fa-exclamation-triangle",
+            ConfirmationType.Info => "fas fa-info-circle",
+            _ => "fas fa-question-circle"
+        };
+    }
+
+    private string GetIconColorClass()
+    {
+        return Type switch
+        {
+            ConfirmationType.Delete => "text-danger",
+            ConfirmationType.Warning => "text-warning",
+            ConfirmationType.Info => "text-info",
+            _ => "text-primary"
+        };
+    }
+
+    private string GetButtonClass()
+    {
+        return Type switch
+        {
+            ConfirmationType.Delete => "btn-danger",
+            ConfirmationType.Warning => "btn-warning",
+            ConfirmationType.Info => "btn-primary",
+            _ => "btn-primary"
+        };
+    }
+
+    private string GetButtonIconClass()
+    {
+        return Type switch
+        {
+            ConfirmationType.Delete => "fas fa-check",
+            ConfirmationType.Warning => "fas fa-exclamation",
+            ConfirmationType.Info => "fas fa-info",
+            _ => "fas fa-check"
+        };
+    }
+
+    private string GetButtonText()
+    {
+        return Type switch
+        {
+            ConfirmationType.Delete => "Sí, Eliminar",
+            ConfirmationType.Warning => "Continuar",
+            ConfirmationType.Info => "Entendido",
+            _ => "Confirmar"
+        };
+    }
+
+    public enum ConfirmationType
+    {
+        Delete,
+        Warning,
+        Info
+    }
+}

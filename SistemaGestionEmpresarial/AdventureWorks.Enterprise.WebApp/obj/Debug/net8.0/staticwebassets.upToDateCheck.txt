@@ -1,0 +1,10 @@
+wwwroot\app.css
+wwwroot\bootstrap\bootstrap.min.css
+wwwroot\bootstrap\bootstrap.min.css.map
+wwwroot\favicon.png
+wwwroot\css\toast.css
+wwwroot\js\orderDetails.js
+wwwroot\css\orderDetails.css
+wwwroot\css\ordersList.css
+wwwroot\css\productList.css
+wwwroot\css\home.css

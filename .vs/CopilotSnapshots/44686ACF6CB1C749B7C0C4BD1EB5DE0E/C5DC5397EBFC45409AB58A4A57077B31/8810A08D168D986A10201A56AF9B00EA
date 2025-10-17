@@ -1,0 +1,105 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">
+            <i class="fas fa-building"></i> AdventureWorks Enterprise
+        </a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+            </NavLink>
+        </div>
+
+        <!-- Portal de Recursos Humanos -->
+        <div class="nav-item px-3">
+            <div class="nav-section-header">
+                <i class="fas fa-users text-primary"></i> Recursos Humanos
+            </div>
+        </div>
+
+        <div class="nav-item px-3 ms-3">
+            <NavLink class="nav-link" href="employees">
+                <span class="fas fa-user-tie nav-menu-icon" aria-hidden="true"></span> Empleados
+            </NavLink>
+        </div>
+
+        <!-- Separador -->
+        <hr class="nav-divider mx-3" />
+
+        <!-- Portal de Ventas (Placeholder) -->
+        <div class="nav-item px-3">
+            <div class="nav-section-header">
+                <i class="fas fa-chart-line text-success"></i> Ventas
+            </div>
+        </div>
+
+        <div class="nav-item px-3 ms-3">
+            <NavLink class="nav-link" href="orders">
+                <span class="fas fa-shopping-cart nav-menu-icon" aria-hidden="true"></span> Órdenes
+            </NavLink>
+        </div>
+
+        <!-- Separador -->
+        <hr class="nav-divider mx-3" />
+
+        <!-- Portal de Producción (Placeholder) -->
+        <div class="nav-item px-3">
+            <div class="nav-section-header">
+                <i class="fas fa-industry text-warning"></i> Producción
+            </div>
+        </div>
+
+        <div class="nav-item px-3 ms-3">
+            <NavLink class="nav-link" href="products">
+                <span class="fas fa-boxes nav-menu-icon" aria-hidden="true"></span> Productos
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3 ms-3">
+            <NavLink class="nav-link" href="inventory">
+                <span class="fas fa-warehouse nav-menu-icon" aria-hidden="true"></span> Inventario
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+<style>
+    .nav-section-header {
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .nav-divider {
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        border-color: #495057;
+    }
+
+    .nav-menu-icon {
+        width: 16px;
+        margin-right: 8px;
+    }
+
+    .nav-link {
+        border-radius: 0.375rem;
+        margin-bottom: 0.25rem;
+        transition: all 0.3s ease;
+    }
+
+    .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        transform: translateX(5px);
+    }
+</style>
+

@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\buildMultiTargeting\AdventureWorks.Enterprise.Api.props" />
+</Project>

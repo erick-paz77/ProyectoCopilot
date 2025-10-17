@@ -1,0 +1,159 @@
+﻿using AdventureWorks.Enterprise.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Get connection string and validate
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrEmpty(connectionString))
+{
+    throw new InvalidOperationException("La cadena de conexión 'DefaultConnection' no está configurada.");
+}
+
+builder.Services.AddLogging(config =>
+{
+    config.AddConsole();
+    config.AddDebug();
+    config.SetMinimumLevel(LogLevel.Information);
+});
+
+// Register AdventureWorksDbContext with SQL Server (CONFIGURACIÓN ROBUSTA)
+builder.Services.AddDbContext<AdventureWorksDbContext>(options =>
+{
+    try
+    {
+        options.UseSqlServer(connectionString, sqlOptions =>
+        {
+            sqlOptions.CommandTimeout(120); // 2 minutos timeout
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+        });
+        
+        // Solo en desarrollo: habilitar logging detallado
+        if (builder.Environment.IsDevelopment())
+        {
+            options.EnableSensitiveDataLogging(false); // Cambiado a false para seguridad
+            options.EnableDetailedErrors(true);
+            options.LogTo(Console.WriteLine, LogLevel.Information);
+        }
+        
+        // Configuración adicional para prevenir problemas
+        options.EnableServiceProviderCaching(true);
+        options.EnableSensitiveDataLogging(false);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error configurando DbContext: {ex.Message}");
+        throw;
+    }
+});
+
+// Add CORS policy for Blazor frontend
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("BlazorPolicy", policy =>
+    {
+        policy.WithOrigins("https://localhost:7146", "http://localhost:5014") // URLs del frontend Blazor
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
+});
+
+var app = builder.Build();
+
+// Verificar conexión a la base de datos al inicio (MEJORADO)
+try
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var context = scope.ServiceProvider.GetRequiredService<AdventureWorksDbContext>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        
+        logger.LogInformation("🔄 Verificando conexión a la base de datos...");
+        
+        // Intentar conexión con timeout
+        var connectionTask = context.Database.CanConnectAsync();
+        var canConnect = await connectionTask.WaitAsync(TimeSpan.FromSeconds(10));
+        
+        if (canConnect)
+        {
+            logger.LogInformation("✅ Conexión a la base de datos exitosa");
+            
+            // Verificar algunas tablas clave
+            try
+            {
+                var orderCount = await context.SalesOrderHeaders.CountAsync();
+                logger.LogInformation("📊 Base de datos verificada - {OrderCount} órdenes disponibles", orderCount);
+            }
+            catch (Exception countEx)
+            {
+                logger.LogWarning("⚠️ Conexión OK pero problemas accediendo datos: {Error}", countEx.Message);
+            }
+        }
+        else
+        {
+            logger.LogWarning("⚠️ No se pudo conectar a la base de datos");
+        }
+    }
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "❌ Error crítico verificando la base de datos: {Error}", ex.Message);
+    // No lanzar excepción para permitir que la aplicación inicie
+}
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "AdventureWorks API V1");
+        c.RoutePrefix = "swagger"; // Swagger en la raíz
+    });
+}
+
+app.UseHttpsRedirection();
+
+// Enable CORS
+app.UseCors("BlazorPolicy");
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+// Endpoint de salud para monitoreo
+app.MapGet("/health", async (AdventureWorksDbContext context) =>
+{
+    try
+    {
+        var canConnect = await context.Database.CanConnectAsync();
+        return Results.Ok(new 
+        { 
+            Status = canConnect ? "Healthy" : "Unhealthy",
+            Timestamp = DateTime.UtcNow,
+            Database = canConnect ? "Connected" : "Disconnected"
+        });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(
+            detail: ex.Message,
+            statusCode: 503,
+            title: "Database Health Check Failed"
+        );
+    }
+});
+
+app.Logger.LogInformation("🚀 Aplicación iniciada correctamente en {Environment}", app.Environment.EnvironmentName);
+
+app.Run();

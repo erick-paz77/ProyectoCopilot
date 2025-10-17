@@ -1,0 +1,85 @@
+﻿@inject IJSRuntime JSRuntime
+
+@if (isVisible)
+{
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header @GetHeaderClass()">
+                <i class="@GetIconClass() me-2"></i>
+                <strong class="me-auto">@GetTitle()</strong>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="Hide"></button>
+            </div>
+            <div class="toast-body">
+                @Message
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public ToastType Type { get; set; } = ToastType.Success;
+    [Parameter] public int Duration { get; set; } = 3000;
+
+    private bool isVisible = false;
+
+    public async Task ShowAsync()
+    {
+        isVisible = true;
+        StateHasChanged();
+        
+        await Task.Delay(Duration);
+        await Hide();
+    }
+
+    public async Task Hide()
+    {
+        isVisible = false;
+        StateHasChanged();
+        await Task.CompletedTask;
+    }
+
+    private string GetHeaderClass()
+    {
+        return Type switch
+        {
+            ToastType.Success => "bg-success text-white",
+            ToastType.Error => "bg-danger text-white",
+            ToastType.Warning => "bg-warning text-dark",
+            ToastType.Info => "bg-info text-white",
+            _ => "bg-primary text-white"
+        };
+    }
+
+    private string GetIconClass()
+    {
+        return Type switch
+        {
+            ToastType.Success => "fas fa-check-circle",
+            ToastType.Error => "fas fa-exclamation-triangle",
+            ToastType.Warning => "fas fa-exclamation-circle",
+            ToastType.Info => "fas fa-info-circle",
+            _ => "fas fa-bell"
+        };
+    }
+
+    private string GetTitle()
+    {
+        return Type switch
+        {
+            ToastType.Success => "¡Éxito!",
+            ToastType.Error => "Error",
+            ToastType.Warning => "Atención",
+            ToastType.Info => "Información",
+            _ => "Notificación"
+        };
+    }
+
+    public enum ToastType
+    {
+        Success,
+        Error,
+        Warning,
+        Info
+    }
+}
